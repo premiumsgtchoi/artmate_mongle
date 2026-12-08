@@ -31,16 +31,23 @@ class Route(BaseModel):
 
 # ---------- supervisor ----------
 def _supervisor_input(messages: list[BaseMessage], prev_route: str | None) -> HumanMessage:
-    """최근 대화를 대화록으로 정리하고, 마지막 학생 메시지에 이미지가 있으면 함께 붙인다."""
+    """이전 대화, 분류할 메시지, 이번 메시지의 그림 유무를 나눠 적는다 (design §6.3).
+    이번 메시지에 그림이 있으면 이미지 파트를 함께 붙인다."""
+    *before, last = messages[-SUPERVISOR_RECENT:]
     lines = []
-    for m in messages[-SUPERVISOR_RECENT:]:
+    for m in before:
         who = "학생" if isinstance(m, HumanMessage) else "몽글이"
         mark = " (그림을 함께 올림)" if has_image(m) else ""
         lines.append(f"{who}: {m.text}{mark}")
-    text = f"[직전 분류] {prev_route or '없음'}\n\n[최근 대화]\n" + "\n".join(lines)
+    image = has_image(last)
+    text = (
+        f"[직전 분류] {prev_route or '없음'}\n\n"
+        f"[이전 대화]\n{chr(10).join(lines) or '(없음)'}\n\n"
+        f"[분류할 학생 메시지] {last.text or '(글 없음)'}\n"
+        f"[이번 메시지의 그림] {'있음' if image else '없음'}"
+    )
     parts = [{"type": "text", "text": text}]
-    last = messages[-1]
-    if has_image(last):
+    if image:
         parts += [p for p in last.content if isinstance(p, dict) and p.get("type") == "image_url"]
     return HumanMessage(parts)
 

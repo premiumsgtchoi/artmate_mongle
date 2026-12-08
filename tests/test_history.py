@@ -1,7 +1,9 @@
 """요청 이력 → 랭체인 메시지 변환 (최근 이미지만)."""
 from langchain_core.messages import AIMessage, HumanMessage
 
-from mongle.history import Message, has_image, to_messages
+from mongle import config
+from mongle.history import OLD_IMAGE_MARK, Message, has_image, to_messages
+from mongle.prompts.base import BASE_PROMPT
 
 IMG1 = "data:image/jpeg;base64,AAAA"
 IMG2 = "data:image/png;base64,BBBB"
@@ -25,7 +27,7 @@ def test_only_latest_image_is_sent():
         {"role": "user", "text": "이것도요", "image": IMG2},
     ))
     assert not has_image(out[0])
-    assert out[0].content == "(앞에서 올린 그림) 이 그림 봐 주세요"
+    assert out[0].content == "[앞에서 올린 그림, 지금은 볼 수 없음] 이 그림 봐 주세요"
     assert has_image(out[2])
     assert out[2].content == [{"type": "text", "text": "이것도요"}, {"type": "image_url", "image_url": IMG2}]
 
@@ -47,3 +49,10 @@ def test_image_only_message_and_empty_reply():
     ))
     assert len(out) == 2
     assert out[1].content == [{"type": "image_url", "image_url": IMG1}]
+
+
+def test_old_image_mark_is_same_everywhere():
+    # 브라우저(app.js)·서버(history.py)·base 지침이 같은 시스템 메모 문구를 쓴다
+    app_js = (config.FRONTEND_DIR / "app.js").read_text(encoding="utf-8")
+    assert f"'{OLD_IMAGE_MARK}'" in app_js
+    assert OLD_IMAGE_MARK in BASE_PROMPT

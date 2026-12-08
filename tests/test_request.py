@@ -30,7 +30,7 @@ def test_valid_request_accepted(monkeypatch):
     monkeypatch.setattr(main, "graph", FakeGraph([events.route("appreciation")]))
     body = {
         "messages": [
-            {"role": "user", "text": "(앞에서 올린 그림) 이거 봐 주세요"},
+            {"role": "user", "text": "[앞에서 올린 그림, 지금은 볼 수 없음] 이거 봐 주세요"},
             {"role": "assistant", "text": "좋아요."},
             {"role": "user", "text": "이것도요", "image": IMG},
         ],

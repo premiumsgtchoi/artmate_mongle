@@ -14,6 +14,7 @@ TAVILY_API_KEY = os.getenv("TAVILY_API_KEY", "")
 # 모델
 GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
 EMBEDDING_MODEL = os.getenv("EMBEDDING_MODEL", "gemini-embedding-001")
+THINKING_LEVEL = "minimal"  # 채팅 모델 생각 수준: 첫 글자 시간 단축 (design §2)
 
 # 경로
 DATA_DIR = ROOT_DIR / "data"

@@ -5,7 +5,7 @@ from langchain_core.messages import AIMessage, BaseMessage, HumanMessage
 from pydantic import BaseModel, Field, field_validator, model_validator
 
 Route = Literal["appreciation", "expression", "term", "chat", "quiz"]
-OLD_IMAGE_MARK = "(앞에서 올린 그림)"
+OLD_IMAGE_MARK = "[앞에서 올린 그림, 지금은 볼 수 없음]"  # 시스템 메모 (design §5.1, app.js와 같은 문구)
 
 
 class Message(BaseModel):

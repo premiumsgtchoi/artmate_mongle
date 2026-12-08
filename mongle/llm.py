@@ -1,12 +1,19 @@
 """Gemini 채팅·임베딩 객체 생성."""
+from functools import lru_cache
+
 from langchain_google_genai import ChatGoogleGenerativeAI, GoogleGenerativeAIEmbeddings
 
 from mongle import config
 
 
+@lru_cache
 def get_chat_model(**kwargs) -> ChatGoogleGenerativeAI:
+    # 같은 설정의 객체는 한 번만 만들어 재사용한다 (호출마다 접속 준비를 반복하지 않음)
     return ChatGoogleGenerativeAI(
-        model=config.GEMINI_MODEL, google_api_key=config.GOOGLE_API_KEY, **kwargs
+        model=config.GEMINI_MODEL,
+        google_api_key=config.GOOGLE_API_KEY,
+        thinking_level=config.THINKING_LEVEL,
+        **kwargs,
     )
 
 

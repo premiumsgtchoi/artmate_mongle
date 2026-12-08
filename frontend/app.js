@@ -196,7 +196,8 @@
   }
 
   // ---------- 요청 ----------
-  // 가장 최근 이미지 1장만 보내고, 이전 이미지는 "(앞에서 올린 그림)"으로 바꾼다
+  // 가장 최근 이미지 1장만 보내고, 이전 이미지는 시스템 메모로 바꾼다 (history.py와 같은 문구)
+  var OLD_IMAGE_MARK = '[앞에서 올린 그림, 지금은 볼 수 없음]';
   function buildRequest() {
     var last = -1;
     history.forEach(function (m, i) { if (m.image) last = i; });
@@ -206,7 +207,7 @@
         var o = { role: m.role, text: m.text };
         if (m.image) {
           if (i === last) o.image = m.image;
-          else o.text = ('(앞에서 올린 그림) ' + m.text).trim();
+          else o.text = (OLD_IMAGE_MARK + ' ' + m.text).trim();
         }
         return o;
       })

@@ -3,15 +3,21 @@ import pytest
 from langchain_core.messages import AIMessage, HumanMessage
 
 from mongle import graph
+from mongle.prompts.supervisor import SUPERVISOR_PROMPT
 from tests.fakes import FakeLLM
 
 IMG = "data:image/jpeg;base64,AAAA"
 HELLO = [HumanMessage("안녕하세요")]
+WITH_IMAGE = HumanMessage([{"type": "text", "text": "이 그림 봐 주세요"}, {"type": "image_url", "image_url": IMG}])
 
 
 def use(monkeypatch, llm):
     monkeypatch.setattr(graph, "get_chat_model", lambda **kw: llm)
     return llm
+
+
+def sent_text(llm):
+    return llm.seen["supervisor"][1].content[0]["text"]
 
 
 def test_returns_model_route(monkeypatch):
@@ -30,20 +36,38 @@ def test_fallback_on_unparsed_result(monkeypatch):
     assert graph.classify(HELLO, "expression") == "expression"
 
 
-def test_input_has_transcript_prev_route_and_last_image(monkeypatch):
+def test_input_separates_previous_and_current(monkeypatch):
     llm = use(monkeypatch, FakeLLM())
-    history = [
-        HumanMessage([{"type": "text", "text": "이 그림 봐 주세요"}, {"type": "image_url", "image_url": IMG}]),
-        AIMessage("무엇이 먼저 보이나요?"),
-        HumanMessage("빨간색이요"),
-    ]
-    graph.classify(history, "appreciation")
-    parts = llm.seen["supervisor"][1].content
-    text = parts[0]["text"]
+    graph.classify([WITH_IMAGE, AIMessage("무엇이 먼저 보이나요?"), HumanMessage("빨간색이요")], "appreciation")
+    text = sent_text(llm)
     assert "[직전 분류] appreciation" in text
-    assert "학생: 이 그림 봐 주세요 (그림을 함께 올림)" in text
-    assert "몽글이: 무엇이 먼저 보이나요?" in text
-    assert len(parts) == 1  # 마지막 메시지에 그림이 없으면 이미지를 보내지 않음
+    assert "[이전 대화]\n학생: 이 그림 봐 주세요 (그림을 함께 올림)\n몽글이: 무엇이 먼저 보이나요?" in text
+    assert "[분류할 학생 메시지] 빨간색이요" in text
+    assert "[이번 메시지의 그림] 없음" in text
+    assert len(llm.seen["supervisor"][1].content) == 1  # 이번 메시지에 그림이 없으면 이미지를 보내지 않음
 
-    graph.classify(history[:1], None)
-    assert llm.seen["supervisor"][1].content[1]["type"] == "image_url"
+
+def test_current_image_is_attached(monkeypatch):
+    llm = use(monkeypatch, FakeLLM())
+    graph.classify([WITH_IMAGE], None)
+    parts = llm.seen["supervisor"][1].content
+    assert "[이전 대화]\n(없음)" in parts[0]["text"]
+    assert "[이번 메시지의 그림] 있음" in parts[0]["text"]
+    assert parts[1]["type"] == "image_url"
+
+
+def test_short_exclamation_after_image_conversation(monkeypatch):
+    # "야"가 appreciation으로 분류된 경우: 앞 대화에 그림이 있어도 이번 메시지에는 그림이 없다고 따로 알린다
+    llm = use(monkeypatch, FakeLLM())
+    graph.classify([WITH_IMAGE, AIMessage("가장 먼저 보이는 색은 무엇인가요?"), HumanMessage("야")], "appreciation")
+    text = sent_text(llm)
+    assert "[분류할 학생 메시지] 야" in text
+    assert "[이번 메시지의 그림] 없음" in text
+    assert len(llm.seen["supervisor"][1].content) == 1
+
+
+def test_prompt_has_conditions_for_short_messages_and_images():
+    assert '짧은 감탄이나 부르는 말(예: "야"' in SUPERVISOR_PROMPT           # 짧은 감탄·인사 → chat
+    assert "몽글이의 직전 질문에 대한 답" in SUPERVISOR_PROMPT                # prev_route 유지 조건
+    assert '[이번 메시지의 그림]이 "없음"이면 이 규칙은 건너뛴다' in SUPERVISOR_PROMPT  # 이미지 규칙 조건
+    assert "이전 대화에 그림이 있었다는 이유만으로 appreciation으로 분류하지 않는다" in SUPERVISOR_PROMPT
