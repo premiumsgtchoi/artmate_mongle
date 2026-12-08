@@ -3,7 +3,7 @@ from langchain_core.messages import HumanMessage, ToolMessage
 
 from mongle import agent_loop, config, graph
 from mongle.prompts.agents import APPRECIATION_GUIDE, CHAT_GUIDE, EXPRESSION_GUIDE, TERM_GUIDE
-from mongle.tools import curriculum, web
+from mongle.tools import curriculum, sketch, web
 from tests.fakes import FakeLLM
 
 
@@ -79,6 +79,19 @@ def test_term_searches_all_areas(monkeypatch):
     run(monkeypatch, llm)
     assert "area" in seen and seen["area"] is None
     assert TERM_GUIDE in llm.seen["agent"][0].content
+
+
+def test_expression_draws_sketch_after_text(monkeypatch):
+    svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"><circle r="5"/></svg>'
+    llm = FakeLLM(route="expression", invoke_reply=svg, rounds=[
+        {"name": "draw_sketch", "args": {"scene": "바닷가 모래성", "subjects": "모래성", "composition": "가운데"}},
+        "참고 스케치를 그렸어요. 더하고 싶은 것이 있나요?"])
+    monkeypatch.setattr(sketch, "get_chat_model", lambda **kw: llm)
+    events = run(monkeypatch, llm)
+    types = [e["type"] for e in events]
+    assert types[0] == "route" and types[-1] == "sketch" and "text" in types
+    assert events[-1]["scene"] == "바닷가 모래성" and events[-1]["svg"].startswith("<svg")
+    assert ["search_curriculum", "draw_sketch"] == llm.bound[0][0]
 
 
 def test_tool_rounds_are_capped(monkeypatch):

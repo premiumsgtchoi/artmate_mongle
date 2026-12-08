@@ -8,16 +8,26 @@ class FakeLLM:
     """구조화 출력, 도구 연결, 스트림만 흉내 낸다. 받은 메시지는 seen에 기록한다.
     rounds: 라운드별 응답. 문자열이면 글자 답, dict면 도구 호출({"name", "args"})."""
 
-    def __init__(self, route="chat", reply="안녕하세요. 저는 몽글이에요.", fail=False, none=False, rounds=None):
+    def __init__(self, route="chat", reply="안녕하세요. 저는 몽글이에요.", fail=False, none=False, rounds=None,
+                 invoke_reply="", quiz=None):
         self.route, self.fail, self.none = route, fail, none
         self.rounds = list(rounds) if rounds else [reply]
+        self.invoke_reply, self.quiz = invoke_reply, quiz
         self.seen, self.bound = {}, []
+
+    def invoke(self, messages):  # 스케치 그리기용 1회 호출
+        from langchain_core.messages import AIMessage
+        self.seen["invoke"] = messages
+        return AIMessage(self.invoke_reply)
 
     def with_structured_output(self, schema):
         outer = self
 
         class Runner:
             def invoke(self, messages):
+                if schema.__name__ == "Quiz":  # 퀴즈 노드
+                    outer.seen["quiz"] = messages
+                    return outer.quiz
                 outer.seen["supervisor"] = messages
                 if outer.fail:
                     raise RuntimeError("사용량 초과")

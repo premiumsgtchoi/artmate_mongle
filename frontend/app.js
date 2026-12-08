@@ -89,7 +89,8 @@
     dots.setAttribute('aria-label', '몽글이가 입력 중');
     dots.innerHTML = '<i></i><i></i><i></i>';
     stack.appendChild(dots);
-    return { row: stack.parentNode, stack: stack, dots: dots, bub: null, txt: null, raw: '', done: false, error: null };
+    // memos: 다음 요청의 맥락으로 몽글이 메시지 끝에 덧붙이는 시스템 메모 (design §5.1)
+    return { row: stack.parentNode, stack: stack, dots: dots, bub: null, txt: null, raw: '', memos: [], done: false, error: null };
   }
   function clearTyping(r) { if (r.dots) { r.dots.remove(); r.dots = null; } }
   function bubble(r) {
@@ -180,6 +181,8 @@
         im.alt = '몽글이가 그린 참고 스케치';
         im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(ev.svg || '');
         bubble(r).appendChild(im);
+        r.bub.appendChild(el('p', 'sketch-note', '몽글이가 그린 참고 스케치예요. 내 그림은 직접 그려 보세요.'));
+        if (ev.scene) r.memos.push('[아이디어 스케치를 그림: ' + ev.scene + ']');
         break;
       case 'sources':
         renderSources(r, ev.items);
@@ -246,7 +249,7 @@
 
       if (r.error) throw new Fail(r.error);
       if (!r.done) throw new Fail(MSG.error);
-      history.push({ role: 'assistant', text: r.raw });
+      history.push({ role: 'assistant', text: [r.raw.trim()].concat(r.memos).filter(Boolean).join('\n') });
     } catch (e) {
       if (my.signal.aborted) return;   // 새 대화로 취소됨
       r.row.remove();

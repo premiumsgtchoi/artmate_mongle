@@ -14,6 +14,7 @@ from mongle.llm import get_chat_model
 from mongle.prompts.agents import APPRECIATION_GUIDE, CHAT_GUIDE, EXPRESSION_GUIDE, TERM_GUIDE, build_system
 from mongle.prompts.supervisor import SUPERVISOR_PROMPT
 from mongle.tools.curriculum import search_curriculum
+from mongle.tools.sketch import draw_sketch
 from mongle.tools.web import merge_sources, web_search
 
 logger = logging.getLogger(__name__)
@@ -79,19 +80,24 @@ def supervisor(state: MongleState) -> dict:
 def _agent(guide: str = "", tools: tuple = (), inject: dict | None = None):
     def node(state: MongleState) -> dict:
         artifacts = run_agent(build_system(guide), state["messages"], tools, inject)
+        write = get_stream_writer()
+        # 이벤트 순서: text… → sketch → sources (design §5.2)
+        for name, art in artifacts:
+            if name == draw_sketch.name and art:
+                write(events.sketch(art["svg"], art["scene"]))
         # 웹 검색 출처는 루프가 끝난 뒤 같은 사이트를 합쳐 sources 이벤트로 보낸다 (design §8.2)
         found = merge_sources([s for name, art in artifacts if name == web_search.name for s in art])
         if found:
-            get_stream_writer()(events.sources(found))
+            write(events.sources(found))
         return {}
     return node
 
 
-# 스케치 도구는 T6, 퀴즈 노드는 T7에서 채운다.
+# 퀴즈 노드는 T7에서 채운다.
 NODES = {
     "appreciation": _agent(APPRECIATION_GUIDE, (web_search,)),
     # 표현 노드는 교육과정 검색 영역을 "표현"으로 고정해 주입한다 (design §6.4)
-    "expression": _agent(EXPRESSION_GUIDE, (search_curriculum,), {search_curriculum.name: {"area": "표현"}}),
+    "expression": _agent(EXPRESSION_GUIDE, (search_curriculum, draw_sketch), {search_curriculum.name: {"area": "표현"}}),
     "term": _agent(TERM_GUIDE, (search_curriculum,)),
     "chat": _agent(CHAT_GUIDE),
     "quiz": _agent(),

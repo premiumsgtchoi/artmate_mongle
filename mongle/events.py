@@ -13,6 +13,10 @@ def text(delta: str) -> dict:
     return {"type": "text", "delta": delta}
 
 
+def sketch(svg: str, scene: str) -> dict:
+    return {"type": "sketch", "svg": svg, "scene": scene}
+
+
 def sources(items: list[dict]) -> dict:
     return {"type": "sources", "items": items}
 
