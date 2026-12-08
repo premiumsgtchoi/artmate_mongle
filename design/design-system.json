@@ -1,0 +1,77 @@
+{
+  "v": 3,
+  "assetGroups": {
+    "Brand": {
+      "files": {
+        "mongle-mascot.svg": {
+          "blob": "4b6de1a4d320d0144b6ecb8dbee5af96",
+          "name": "mongle-mascot.svg",
+          "size": 1293,
+          "type": "image/svg+xml"
+        }
+      },
+      "name": "Brand",
+      "order": [
+        "mongle-mascot.svg"
+      ]
+    },
+    "Other": {
+      "files": {},
+      "name": "Other",
+      "order": []
+    }
+  },
+  "blobs": {
+    "assets/Mascot.jpg": {
+      "blob": "72105c5303a0a30b67961c64f36d4665",
+      "name": "assets/Mascot.jpg",
+      "sha256": "52858d7a40e98c984d58b144c0f1410dc3c3ccf5973eb770aa055437702c4250",
+      "size": 59822,
+      "type": "image/jpeg"
+    },
+    "assets/M~e1~ba~abu~20giao~20di~e1~bb~87n~20website~20gi~c3~a1o~20d~e1~bb~a5c~20cho~20tr~e1~ba~bb~20em.jpg": {
+      "blob": "102451fb458ecc3629bce40495225b1e",
+      "name": "assets/Mẫu giao diện website giáo dục cho trẻ em.jpg",
+      "sha256": "70000b13d8234155c9055147ce5054b68d6719c902e9cf704098394612963383",
+      "size": 52069,
+      "type": "image/jpeg"
+    },
+    "assets/Toyel~20-~20Children~20Toys~20Responsive~20Shopify~202_0~20Theme.jpg": {
+      "blob": "63aff1f2a59977edb6deb0a3edb5362f",
+      "name": "assets/Toyel - Children Toys Responsive Shopify 2_0 Theme.jpg",
+      "sha256": "e791ccf832b777f84dc0efc23c0a5ece5e7a8074d61e421a0656d2cf330e73dd",
+      "size": 89795,
+      "type": "image/jpeg"
+    },
+    "assets/Toy~20Store~20-~20Fun~20~26~20Educational~20Toys~20Landing~20Page.jpg": {
+      "blob": "44264e7ae86778728c70ef2db79d79a6",
+      "name": "assets/Toy Store - Fun & Educational Toys Landing Page.jpg",
+      "sha256": "2f0bbbea53a770cffbe69aca922849e293400deb85601a43e90becd4dca2d068",
+      "size": 116028,
+      "type": "image/jpeg"
+    }
+  },
+  "createdOnFiles": {
+    "at": "2026-12-07T13:41:36.267Z",
+    "v": 1
+  },
+  "docs": {
+    "readme": "project/README.md",
+    "sections": []
+  },
+  "groups": [
+    "Brand",
+    "Other"
+  ],
+  "lastChange": {
+    "at": "2026-12-07T13:53:00Z",
+    "by": "최현재",
+    "note": "몽글 브랜드 토큰, 브랜드북, 마스코트, 랜딩 페이지와 채팅 컴포넌트 추가",
+    "via": "Claude chat"
+  },
+  "layout": "files",
+  "libraries": [],
+  "namespace": "Mongle",
+  "sections": {},
+  "title": "몽글"
+}

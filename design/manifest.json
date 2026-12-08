@@ -1,0 +1,111 @@
+{
+  "manifestVersion": 3,
+  "name": "몽글",
+  "namespace": "Mongle",
+  "files": [
+    "assets/Brand/README.md",
+    "components/Button/README.md",
+    "components/ChatBubble/README.md",
+    "components/ChatComposer/README.md",
+    "components/LandingPage/README.md",
+    "tokens.css"
+  ],
+  "libraries": [],
+  "components": [
+    {
+      "name": "Button",
+      "group": "Actions",
+      "summary": "둥근 알약 모양 버튼으로, 행동의 무게에 따라 주 버튼·보조 버튼·질문 칩 세 가지를 씁니다."
+    },
+    {
+      "name": "ChatBubble",
+      "group": "Chat",
+      "summary": "대화창의 말풍선으로, 몽글이(왼쪽)와 학생(오른쪽)을 색과 위치로 구분합니다."
+    },
+    {
+      "name": "ChatComposer",
+      "group": "Chat",
+      "summary": "학생이 그림을 첨부하고 질문을 입력해 보내는 대화창 하단 영역입니다."
+    },
+    {
+      "name": "LandingPage",
+      "group": "Pages",
+      "summary": "몽글 서비스의 첫 화면으로, 브랜드 소개에서 시작해 학생이 그림을 올리고 몽글이와 대화를 시작하는 섹션까지 한 페이지로 이어집니다.",
+      "page": true
+    }
+  ],
+  "assetGroups": [
+    {
+      "name": "Brand",
+      "order": [
+        "mongle-mascot.svg"
+      ],
+      "files": [
+        {
+          "path": "assets/Brand/mongle-mascot.svg",
+          "id": "4b6de1a4d320d0144b6ecb8dbee5af96"
+        }
+      ]
+    },
+    {
+      "name": "Other",
+      "files": [
+        {
+          "path": "assets/Mascot.jpg",
+          "id": "72105c5303a0a30b67961c64f36d4665"
+        },
+        {
+          "path": "assets/Mẫu giao diện website giáo dục cho trẻ em.jpg",
+          "id": "102451fb458ecc3629bce40495225b1e"
+        },
+        {
+          "path": "assets/Toy Store - Fun & Educational Toys Landing Page.jpg",
+          "id": "44264e7ae86778728c70ef2db79d79a6"
+        },
+        {
+          "path": "assets/Toyel - Children Toys Responsive Shopify 2_0 Theme.jpg",
+          "id": "63aff1f2a59977edb6deb0a3edb5362f"
+        }
+      ]
+    }
+  ],
+  "storage": {
+    "files": {
+      "assets/Brand/mongle-mascot.svg": {
+        "store": "blob",
+        "id": "4b6de1a4d320d0144b6ecb8dbee5af96",
+        "bytes": 1293,
+        "type": "image/svg+xml"
+      },
+      "assets/Mascot.jpg": {
+        "store": "blob",
+        "id": "72105c5303a0a30b67961c64f36d4665",
+        "sha256": "52858d7a40e98c984d58b144c0f1410dc3c3ccf5973eb770aa055437702c4250",
+        "bytes": 59822,
+        "type": "image/jpeg"
+      },
+      "assets/Mẫu giao diện website giáo dục cho trẻ em.jpg": {
+        "store": "blob",
+        "id": "102451fb458ecc3629bce40495225b1e",
+        "sha256": "70000b13d8234155c9055147ce5054b68d6719c902e9cf704098394612963383",
+        "bytes": 52069,
+        "type": "image/jpeg"
+      },
+      "assets/Toy Store - Fun & Educational Toys Landing Page.jpg": {
+        "store": "blob",
+        "id": "44264e7ae86778728c70ef2db79d79a6",
+        "sha256": "2f0bbbea53a770cffbe69aca922849e293400deb85601a43e90becd4dca2d068",
+        "bytes": 116028,
+        "type": "image/jpeg"
+      },
+      "assets/Toyel - Children Toys Responsive Shopify 2_0 Theme.jpg": {
+        "store": "blob",
+        "id": "63aff1f2a59977edb6deb0a3edb5362f",
+        "sha256": "e791ccf832b777f84dc0efc23c0a5ece5e7a8074d61e421a0656d2cf330e73dd",
+        "bytes": 89795,
+        "type": "image/jpeg"
+      }
+    },
+    "blobBytesUsed": 319007
+  }
+}

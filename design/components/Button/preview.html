@@ -1,0 +1,26 @@
+<!-- @dsCard group="Actions" height=150 subtitle="주 버튼, 보조 버튼, 추천 질문 칩" -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Jua&display=swap">
+<style>
+  body { margin: 0; }
+  .demo { background: var(--surface-100); padding: 24px; display: grid; gap: 16px; font-family: var(--font-body); color: var(--ink); }
+  .r { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+  .btn { display: inline-flex; align-items: center; height: 52px; padding: 0 28px; border-radius: var(--radius-pill); border: 0; font-family: var(--font-display); font-size: 17px; cursor: pointer; transition: transform .2s ease-out, box-shadow .2s ease-out; }
+  .btn:hover { transform: translateY(-2px); box-shadow: var(--shadow-lift); }
+  .btn:focus-visible, .chip:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+  .primary { background: var(--berry); color: var(--on-berry); }
+  .ghost { background: var(--surface-card); color: var(--ink); box-shadow: var(--shadow-soft); }
+  .sm { height: 44px; padding: 0 20px; font-size: 16px; }
+  .chip { border: 0; padding: 10px 16px; border-radius: var(--radius-pill); background: var(--surface-card); color: var(--ink); font-family: var(--font-body); font-size: 15px; box-shadow: var(--shadow-soft); cursor: pointer; }
+  .chip:hover { background: var(--butter-soft); }
+</style>
+<div class="demo">
+  <div class="r">
+    <button class="btn primary">그림 올리고 대화하기</button>
+    <button class="btn ghost">무엇을 도와주나요?</button>
+    <button class="btn primary sm">대화 시작하기</button>
+  </div>
+  <div class="r">
+    <button class="chip">명암은 어떻게 표현해?</button>
+    <button class="chip">내 그림의 색깔 느낌을 알려 줘</button>
+  </div>
+</div>

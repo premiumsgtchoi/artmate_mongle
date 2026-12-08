@@ -1,0 +1,28 @@
+<!-- @dsCard group="Chat" height=340 subtitle="몽글이 말풍선, 학생 말풍선(그림 첨부 포함), 입력 중 표시" -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Jua&display=swap">
+<style>
+  body { margin: 0; }
+  .msgs { background: var(--surface-200); padding: 24px; display: flex; flex-direction: column; gap: 16px; font-family: var(--font-body); color: var(--ink); }
+  .row { display: flex; gap: 10px; align-items: flex-end; max-width: 80%; }
+  .row.me { align-self: flex-end; flex-direction: row-reverse; }
+  .ava { width: 36px; height: 36px; border-radius: 50%; background: var(--butter-soft); overflow: hidden; display: grid; place-items: center; flex: none; }
+  .ava svg { width: 34px; height: 34px; margin-top: 4px; }
+  .bub { padding: 12px 16px; border-radius: var(--radius-md); font-size: 16px; line-height: 26px; }
+  .bot .bub { background: var(--sky-soft); border-bottom-left-radius: 6px; }
+  .me .bub { background: var(--surface-card); border-bottom-right-radius: 6px; box-shadow: var(--shadow-soft); }
+  .art { width: 180px; height: 120px; border-radius: var(--radius-sm); background: var(--sky-soft); position: relative; overflow: hidden; margin-bottom: 8px; }
+  .art::before { content: ""; position: absolute; width: 36px; height: 36px; border-radius: 50%; background: var(--butter); right: 22px; top: 16px; }
+  .art::after { content: ""; position: absolute; width: 240px; height: 90px; border-radius: 50%; background: var(--mint); left: -30px; bottom: -50px; }
+  .typing { display: inline-flex; gap: 5px; padding: 16px 18px; }
+  .typing i { width: 8px; height: 8px; border-radius: 50%; background: var(--ink-muted); animation: hop 1s infinite ease-in-out; }
+  .typing i:nth-child(2) { animation-delay: .15s; } .typing i:nth-child(3) { animation-delay: .3s; }
+  @keyframes hop { 0%, 60%, 100% { transform: translateY(0); opacity: .5; } 30% { transform: translateY(-5px); opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { .typing i { animation: none; } }
+  .m-body { fill: var(--butter); } .m-hat { fill: var(--blush); } .m-ink { fill: var(--ink); } .m-white { fill: var(--surface-card); } .m-line { fill: none; stroke: var(--ink); stroke-width: 4; stroke-linecap: round; }
+</style>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="mascot" viewBox="0 0 200 200"><path class="m-body" d="M100 52 C150 52 170 88 170 126 C170 166 140 186 100 186 C60 186 30 166 30 126 C30 88 50 52 100 52 Z"/><path class="m-hat" d="M46 64 C44 38 78 22 104 22 C134 22 156 36 154 54 C124 66 76 70 46 64 Z"/><circle class="m-hat" cx="106" cy="18" r="7"/><ellipse class="m-ink" cx="80" cy="120" rx="7" ry="10"/><ellipse class="m-ink" cx="120" cy="120" rx="7" ry="10"/><circle class="m-white" cx="82.5" cy="116" r="2.6"/><circle class="m-white" cx="122.5" cy="116" r="2.6"/><ellipse class="m-hat" cx="64" cy="140" rx="10" ry="6"/><ellipse class="m-hat" cx="136" cy="140" rx="10" ry="6"/><path class="m-line" d="M90 140 Q100 151 110 140"/></symbol></svg>
+<div class="msgs">
+  <div class="row bot"><div class="ava"><svg><use href="#mascot"/></svg></div><div class="bub">안녕! 나는 미술 친구 몽글이야. 오늘은 어떤 그림을 보여 줄래?</div></div>
+  <div class="row me"><div class="bub"><div class="art" role="img" aria-label="학생이 올린 풍경 그림"></div>우리 동네를 그렸어. 색깔 느낌이 어때?</div></div>
+  <div class="row bot"><div class="ava"><svg><use href="#mascot"/></svg></div><div class="bub typing" aria-label="몽글이가 입력 중"><i></i><i></i><i></i></div></div>
+</div>

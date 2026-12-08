@@ -1,0 +1,32 @@
+<!-- @dsCard height=288 -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Jua&display=swap">
+<style>
+  body { margin: 0; }
+  .cover { position: relative; width: 960px; height: 288px; background: var(--surface-100); overflow: hidden; }
+  .cover svg { position: absolute; inset: 0; }
+  .butter { fill: var(--butter); } .sky { fill: var(--sky); } .mint { fill: var(--mint); } .blush { fill: var(--blush); } .berry { fill: var(--berry); } .dot { fill: var(--surface-card); }
+  .txt { position: absolute; left: 48px; bottom: 40px; max-width: 440px; }
+  .name { font-family: var(--font-display); font-weight: 400; font-size: 120px; line-height: .95; color: var(--ink); margin: 0; }
+  .tag { margin: 16px 0 0; font-family: var(--font-body); font-size: 14px; line-height: 20px; color: var(--ink-muted); }
+</style>
+<div class="cover">
+  <svg viewBox="0 0 960 288" width="960" height="288" aria-hidden="true">
+    <!-- blocks: butter disc d=192 (space-6×2), sky pill 240×96 (space-6 tall, rx 48 = half), mint half-round 192×96, blush disc d=128 (space-5×2) bleeding right, berry disc d=40 (space-4) -->
+    <!-- arrangement: one big butter disc as the slab, pill and half-round stacked to its right, blush disc bleeding off the right edge, berry dot as a satellite -->
+    <!-- pattern: discs — README calls the brand soft and friendly with large radii (radius-lg, radius-pill), so a 2×6 dot row (r 6, pitch space-3 = 24px) is cut in surface-card into the sky pill -->
+    <!-- scales: spacing space-3/space-4/space-5/space-6; radii radius-pill (as half the short side) and circles -->
+    <circle class="butter" cx="600" cy="152" r="96"/>
+    <rect class="sky" x="712" y="32" width="240" height="96" rx="48"/>
+    <path class="mint" d="M712 288 a96 96 0 0 1 192 0 Z"/>
+    <circle class="blush" cx="944" cy="224" r="64"/>
+    <circle class="berry" cx="540" cy="40" r="20"/>
+    <g class="dot">
+      <circle cx="772" cy="68" r="6"/><circle cx="796" cy="68" r="6"/><circle cx="820" cy="68" r="6"/><circle cx="844" cy="68" r="6"/><circle cx="868" cy="68" r="6"/><circle cx="892" cy="68" r="6"/>
+      <circle cx="772" cy="92" r="6"/><circle cx="796" cy="92" r="6"/><circle cx="820" cy="92" r="6"/><circle cx="844" cy="92" r="6"/><circle cx="868" cy="92" r="6"/><circle cx="892" cy="92" r="6"/>
+    </g>
+  </svg>
+  <div class="txt">
+    <p class="name">몽글</p>
+    <p class="tag">그림 앞에서 함께 생각하는 초등 미술 학습 도우미</p>
+  </div>
+</div>
