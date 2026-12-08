@@ -17,6 +17,10 @@ def sketch(svg: str, scene: str) -> dict:
     return {"type": "sketch", "svg": svg, "scene": scene}
 
 
+def quiz(items: list[dict]) -> dict:
+    return {"type": "quiz", "items": items}
+
+
 def sources(items: list[dict]) -> dict:
     return {"type": "sources", "items": items}
 

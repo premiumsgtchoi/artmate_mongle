@@ -13,6 +13,7 @@ from mongle.history import Route as RouteName, has_image
 from mongle.llm import get_chat_model
 from mongle.prompts.agents import APPRECIATION_GUIDE, CHAT_GUIDE, EXPRESSION_GUIDE, TERM_GUIDE, build_system
 from mongle.prompts.supervisor import SUPERVISOR_PROMPT
+from mongle.quiz import NOT_ENOUGH, enough_conversation, make_quiz
 from mongle.tools.curriculum import search_curriculum
 from mongle.tools.sketch import draw_sketch
 from mongle.tools.web import merge_sources, web_search
@@ -93,14 +94,23 @@ def _agent(guide: str = "", tools: tuple = (), inject: dict | None = None):
     return node
 
 
-# 퀴즈 노드는 T7에서 채운다.
+def quiz_node(state: MongleState) -> dict:
+    """대화가 충분하면 구조화 출력 1회로 퀴즈 카드, 아니면 안내 문장 (design §9). 실패는 error 이벤트로."""
+    write = get_stream_writer()
+    if not enough_conversation(state["messages"]):
+        write(events.text(NOT_ENOUGH))
+        return {}
+    write(events.quiz([item.model_dump() for item in make_quiz(state["messages"]).items]))
+    return {}
+
+
 NODES = {
     "appreciation": _agent(APPRECIATION_GUIDE, (web_search,)),
     # 표현 노드는 교육과정 검색 영역을 "표현"으로 고정해 주입한다 (design §6.4)
     "expression": _agent(EXPRESSION_GUIDE, (search_curriculum, draw_sketch), {search_curriculum.name: {"area": "표현"}}),
     "term": _agent(TERM_GUIDE, (search_curriculum,)),
     "chat": _agent(CHAT_GUIDE),
-    "quiz": _agent(),
+    "quiz": quiz_node,
 }
 
 

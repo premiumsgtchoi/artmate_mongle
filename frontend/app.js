@@ -190,6 +190,7 @@
       case 'quiz':
         clearTyping(r);
         r.stack.appendChild(quizCard(ev.items || []));
+        r.memos.push('[퀴즈를 냄: ' + (ev.items || []).map(function (q) { return String(q.question).slice(0, 40); }).join(' / ') + ']');
         break;
       case 'error':
         r.error = ev.message || MSG.error;
