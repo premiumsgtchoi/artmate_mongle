@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <div class="app">
+  <div class="app" id="app">
     <!-- 상단 바 -->
     <header class="topbar">
       <div class="col">
@@ -40,9 +40,13 @@
       </div>
     </main>
 
+    <!-- 메시지 영역에 그림을 끌어다 놓을 때 보이는 안내 -->
+    <div class="drag-veil" aria-hidden="true">여기에 그림을 놓아 주세요</div>
+
     <!-- 입력 영역 -->
     <footer class="composer">
       <div class="col">
+        <div class="preview" id="preview" hidden></div>
         <div class="bar">
           <button class="icon-btn attach" type="button" id="attach" aria-label="그림 첨부">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5l-8.6 8.6a5.5 5.5 0 0 1-7.8-7.8l8.6-8.6a3.7 3.7 0 0 1 5.2 5.2l-8.6 8.6a1.8 1.8 0 0 1-2.6-2.6l7.9-7.9"/></svg>
@@ -52,7 +56,8 @@
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4z"/></svg>
           </button>
         </div>
-        <p class="notice">얼굴이나 이름표가 보이는 사진은 올리지 마세요.</p>
+        <input type="file" id="file" accept="image/jpeg,image/png" hidden>
+        <p class="notice" id="notice">얼굴이나 이름표가 보이는 사진은 올리지 마세요.</p>
       </div>
     </footer>
   </div>
