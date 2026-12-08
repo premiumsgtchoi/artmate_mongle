@@ -212,17 +212,23 @@
   function buildRequest() {
     var last = -1;
     history.forEach(function (m, i) { if (m.image) last = i; });
-    return {
-      prev_route: prevRoute,
-      messages: history.map(function (m, i) {
-        var o = { role: m.role, text: m.text };
-        if (m.image) {
-          if (i === last) o.image = m.image;
-          else o.text = (OLD_IMAGE_MARK + ' ' + m.text).trim();
-        }
-        return o;
-      })
-    };
+    var messages = [];
+    history.forEach(function (m, i) {
+      var o = { role: m.role, text: m.text };
+      if (m.image) {
+        if (i === last) o.image = m.image;
+        else o.text = (OLD_IMAGE_MARK + ' ' + m.text).trim();
+      }
+      // 연속된 학생 메시지는 하나로 합친다 (오류 뒤 재입력 대비, design §5.1). 화면 말풍선은 그대로
+      var prev = messages[messages.length - 1];
+      if (prev && prev.role === 'user' && o.role === 'user') {
+        prev.text = [prev.text, o.text].filter(Boolean).join('\n');
+        if (o.image) prev.image = o.image;
+      } else {
+        messages.push(o);
+      }
+    });
+    return { prev_route: prevRoute, messages: messages };
   }
 
   function Fail(message) { this.message = message; }

@@ -79,6 +79,8 @@ def test_term_searches_all_areas(monkeypatch):
     run(monkeypatch, llm)
     assert "area" in seen and seen["area"] is None
     assert TERM_GUIDE in llm.seen["agent"][0].content
+    # 용어 노드는 첫 라운드에 search_curriculum을 강제하고, 다음 라운드는 도구 없이 마무리 (design §7)
+    assert llm.bound == [(["search_curriculum"], "search_curriculum"), (["search_curriculum"], "none")]
 
 
 def test_expression_draws_sketch_after_text(monkeypatch):

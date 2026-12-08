@@ -80,10 +80,11 @@ def supervisor(state: MongleState) -> dict:
 
 
 # ---------- 에이전트 노드 ----------
-def _agent(guide: str = "", tools: tuple = (), inject: dict | None = None):
+def _agent(guide: str = "", tools: tuple = (), inject: dict | None = None, force_first: str | None = None):
     def node(state: MongleState) -> dict:
-        # 지금 그려야 하는 스케치 요청이면 첫 라운드에 draw_sketch를 강제한다 (design §6.3, §7)
-        force = draw_sketch.name if state.get("sketch_now") and draw_sketch in tools else None
+        # 첫 라운드 도구 강제 (design §7): 노드 고정값(용어 → search_curriculum),
+        # 또는 지금 그려야 하는 스케치 요청이면 draw_sketch (design §6.3)
+        force = force_first or (draw_sketch.name if state.get("sketch_now") and draw_sketch in tools else None)
         artifacts = run_agent(build_system(guide), state["messages"], tools, inject, force)
         write = get_stream_writer()
         # 이벤트 순서: text… → sketch → sources (design §5.2)
@@ -112,7 +113,8 @@ NODES = {
     "appreciation": _agent(APPRECIATION_GUIDE, (web_search,)),
     # 표현 노드는 교육과정 검색 영역을 "표현"으로 고정해 주입한다 (design §6.4)
     "expression": _agent(EXPRESSION_GUIDE, (search_curriculum, draw_sketch), {search_curriculum.name: {"area": "표현"}}),
-    "term": _agent(TERM_GUIDE, (search_curriculum,)),
+    # 용어 노드는 항상 교육과정 검색부터 한다 (spec S6)
+    "term": _agent(TERM_GUIDE, (search_curriculum,), force_first=search_curriculum.name),
     "chat": _agent(CHAT_GUIDE),
     "quiz": quiz_node,
 }

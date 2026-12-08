@@ -41,20 +41,31 @@ class ChatRequest(BaseModel):
 
 def to_messages(messages: list[Message]) -> list[BaseMessage]:
     """학생 → HumanMessage(텍스트 + 이미지 파트), 몽글이 → AIMessage.
-    이미지는 가장 최근 1장만 이미지 파트로 넣고, 그 앞의 이미지는 표시 글자로 바꾼다."""
+    이미지는 가장 최근 1장만 이미지 파트로 넣고, 그 앞의 이미지는 표시 글자로 바꾼다.
+    연속된 학생 메시지는 글을 줄바꿈으로 이어 하나로 합친다 (design §5.1, 오류 뒤 재입력 대비)."""
     last_image = max((i for i, m in enumerate(messages) if m.image), default=-1)
-    result = []
+    turns = []  # [역할, 글 목록, 이미지]
     for i, m in enumerate(messages):
         if m.role == "assistant":
             if m.text:  # 빈 답은 모델이 받지 않으므로 뺀다
-                result.append(AIMessage(m.text))
+                turns.append(["assistant", [m.text], None])
             continue
-        text = m.text
-        if m.image and i != last_image:
-            text = f"{OLD_IMAGE_MARK} {text}".strip()
-        if i == last_image:
+        text = f"{OLD_IMAGE_MARK} {m.text}".strip() if m.image and i != last_image else m.text
+        image = m.image if i == last_image else None
+        if turns and turns[-1][0] == "user":
+            turns[-1][1].append(text)
+            turns[-1][2] = image or turns[-1][2]
+        else:
+            turns.append(["user", [text], image])
+
+    result = []
+    for role, texts, image in turns:
+        text = "\n".join(t for t in texts if t)
+        if role == "assistant":
+            result.append(AIMessage(text))
+        elif image:
             parts = [{"type": "text", "text": text}] if text else []
-            parts.append({"type": "image_url", "image_url": m.image})
+            parts.append({"type": "image_url", "image_url": image})
             result.append(HumanMessage(parts))
         else:
             result.append(HumanMessage(text))

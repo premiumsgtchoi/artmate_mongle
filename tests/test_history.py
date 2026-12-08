@@ -44,11 +44,33 @@ def test_latest_image_stays_when_not_last_message():
 def test_image_only_message_and_empty_reply():
     out = to_messages(msgs(
         {"role": "user", "text": "안녕"},
-        {"role": "assistant", "text": ""},          # 빈 답은 뺀다
+        {"role": "assistant", "text": ""},          # 빈 답은 빼고, 이어진 학생 메시지는 합친다
         {"role": "user", "text": "", "image": IMG1},  # 그림만 올림
     ))
-    assert len(out) == 2
-    assert out[1].content == [{"type": "image_url", "image_url": IMG1}]
+    assert len(out) == 1
+    assert out[0].content == [{"type": "text", "text": "안녕"}, {"type": "image_url", "image_url": IMG1}]
+    assert to_messages(msgs({"role": "user", "text": "", "image": IMG1}))[0].content == [{"type": "image_url", "image_url": IMG1}]
+
+
+def test_consecutive_user_messages_are_merged():
+    # 오류 뒤 다시 보내기 대신 새 메시지를 쓴 경우
+    out = to_messages(msgs(
+        {"role": "user", "text": "명암이 뭐예요?"},
+        {"role": "user", "text": "다시 물어볼게요. 명암이 뭐예요?"},
+    ))
+    assert len(out) == 1 and out[0].content == "명암이 뭐예요?\n다시 물어볼게요. 명암이 뭐예요?"
+
+
+def test_merge_keeps_latest_image_and_old_image_mark():
+    out = to_messages(msgs(
+        {"role": "user", "text": "이 그림 봐 주세요", "image": IMG1},
+        {"role": "assistant", "text": "무엇이 보이나요?"},
+        {"role": "user", "text": "해바라기요"},
+        {"role": "user", "text": "이것도요", "image": IMG2},
+    ))
+    assert [type(m) for m in out] == [HumanMessage, AIMessage, HumanMessage]
+    assert out[0].content == f"{OLD_IMAGE_MARK} 이 그림 봐 주세요"
+    assert out[2].content == [{"type": "text", "text": "해바라기요\n이것도요"}, {"type": "image_url", "image_url": IMG2}]
 
 
 def test_old_image_mark_is_same_everywhere():

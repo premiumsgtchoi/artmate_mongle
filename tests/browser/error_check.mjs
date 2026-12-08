@@ -92,6 +92,21 @@ try {
   const sk = await js(`(() => { const b = [...document.querySelectorAll('.row.bot:not(.err) .bub')].pop();
     return { text: b.querySelector('div').textContent, img: !!b.querySelector('img.sketch'), note: !!b.querySelector('.sketch-note') }; })()`);
   check('스케치 표시 실패: 글 답 유지', sk.text === '참고 스케치를 그렸어요.' && !sk.img && !sk.note, JSON.stringify(sk));
+
+  // 오류 뒤 다시 보내기 대신 새 메시지: 연속된 학생 메시지는 하나로 합쳐 보낸다
+  await send('offline', '끊긴 첫 메시지');
+  await sleep(500);
+  await js(`(() => { window.__last = null; window.fetch = async (u, o) => { window.__last = JSON.parse(o.body);
+      return new Response('{"type":"route","value":"chat"}\\n{"type":"text","delta":"네, 이어서 말씀해 주세요."}\\n{"type":"done"}\\n'); };
+    const i = document.getElementById('input'); i.value = '이어서 보낸 메시지'; i.dispatchEvent(new Event('input'));
+    document.getElementById('send').click(); })()`);
+  await sleep(500);
+  const merged = await js(`(() => { const m = window.__last.messages; return { last: m[m.length - 1],
+    consecutive: m.some((x, k) => k > 0 && x.role === 'user' && m[k - 1].role === 'user'),
+    bubbles: [...document.querySelectorAll('.row.me .bub')].slice(-2).map(b => b.textContent) }; })()`);
+  check('연속 학생 메시지 합쳐 전송', !merged.consecutive && merged.last.role === 'user'
+    && merged.last.text === '끊긴 첫 메시지\n이어서 보낸 메시지', JSON.stringify(merged));
+  check('화면 말풍선은 그대로 둘', merged.bubbles.join('|') === '끊긴 첫 메시지|이어서 보낸 메시지', merged.bubbles.join('|'));
 } catch (e) {
   check('실행 오류', false, String(e));
 } finally {
