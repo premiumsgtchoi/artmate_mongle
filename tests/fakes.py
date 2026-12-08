@@ -1,13 +1,17 @@
 """테스트용 가짜 모델·가짜 그래프 (API 호출 없음)."""
+import json
+
 from langchain_core.messages import AIMessageChunk
 
 
 class FakeLLM:
-    """구조화 출력과 스트림만 흉내 낸다. 받은 메시지는 seen에 기록한다."""
+    """구조화 출력, 도구 연결, 스트림만 흉내 낸다. 받은 메시지는 seen에 기록한다.
+    rounds: 라운드별 응답. 문자열이면 글자 답, dict면 도구 호출({"name", "args"})."""
 
-    def __init__(self, route="chat", reply="안녕하세요. 저는 몽글이에요.", fail=False, none=False):
-        self.route, self.reply, self.fail, self.none = route, reply, fail, none
-        self.seen = {}
+    def __init__(self, route="chat", reply="안녕하세요. 저는 몽글이에요.", fail=False, none=False, rounds=None):
+        self.route, self.fail, self.none = route, fail, none
+        self.rounds = list(rounds) if rounds else [reply]
+        self.seen, self.bound = {}, []
 
     def with_structured_output(self, schema):
         outer = self
@@ -21,10 +25,19 @@ class FakeLLM:
 
         return Runner()
 
+    def bind_tools(self, tools, tool_choice=None):
+        self.bound.append(([t.name for t in tools], tool_choice))
+        return self
+
     def stream(self, messages):
         self.seen["agent"] = messages
-        for i in range(0, len(self.reply), 3):
-            yield AIMessageChunk(content=self.reply[i:i + 3])
+        step = self.rounds.pop(0)
+        if isinstance(step, dict):
+            yield AIMessageChunk(content="", tool_call_chunks=[
+                {"name": step["name"], "args": json.dumps(step["args"], ensure_ascii=False), "id": "call-1", "index": 0}])
+            return
+        for i in range(0, len(step), 3):
+            yield AIMessageChunk(content=step[i:i + 3])
 
 
 class FakeGraph:

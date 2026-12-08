@@ -13,6 +13,10 @@ def text(delta: str) -> dict:
     return {"type": "text", "delta": delta}
 
 
+def sources(items: list[dict]) -> dict:
+    return {"type": "sources", "items": items}
+
+
 def error(message: str = ERROR_MESSAGE) -> dict:
     return {"type": "error", "message": message}
 

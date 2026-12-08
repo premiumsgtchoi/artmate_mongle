@@ -6,8 +6,10 @@ from mongle import config, events
 from mongle.llm import get_chat_model
 
 
-def run_agent(system_prompt: str, history: list[BaseMessage], tools: list = ()) -> list[tuple[str, object]]:
-    """글자 조각은 즉시 text 이벤트로 내보내고, 도구 실행 결과의 (도구 이름, artifact) 목록을 돌려준다."""
+def run_agent(system_prompt: str, history: list[BaseMessage], tools: list = (),
+              inject: dict[str, dict] | None = None) -> list[tuple[str, object]]:
+    """글자 조각은 즉시 text 이벤트로 내보내고, 도구 실행 결과의 (도구 이름, artifact) 목록을 돌려준다.
+    inject: {도구 이름: {숨김 인자: 값}} — 모델이 아니라 노드가 채우는 InjectedToolArg (design §7)."""
     write = get_stream_writer()
     llm = get_chat_model()
     by_name = {t.name: t for t in tools}
@@ -34,7 +36,8 @@ def run_agent(system_prompt: str, history: list[BaseMessage], tools: list = ()) 
 
         messages.append(response)
         for call in response.tool_calls:
-            result = by_name[call["name"]].invoke(call)  # ToolMessage (artifact는 모델에 보내지 않음)
+            args = {**call["args"], **(inject or {}).get(call["name"], {})}
+            result = by_name[call["name"]].invoke({**call, "args": args})  # ToolMessage (artifact는 모델에 보내지 않음)
             messages.append(result)
             artifacts.append((call["name"], result.artifact))
     return artifacts

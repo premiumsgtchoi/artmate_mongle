@@ -11,8 +11,9 @@ from mongle import events
 from mongle.agent_loop import run_agent
 from mongle.history import Route as RouteName, has_image
 from mongle.llm import get_chat_model
-from mongle.prompts.agents import CHAT_GUIDE, build_system
+from mongle.prompts.agents import APPRECIATION_GUIDE, CHAT_GUIDE, build_system
 from mongle.prompts.supervisor import SUPERVISOR_PROMPT
+from mongle.tools.web import merge_sources, web_search
 
 logger = logging.getLogger(__name__)
 SUPERVISOR_RECENT = 6  # supervisor에 보내는 최근 메시지 수
@@ -74,17 +75,20 @@ def supervisor(state: MongleState) -> dict:
 
 
 # ---------- 에이전트 노드 ----------
-def _agent(guide: str = ""):
+def _agent(guide: str = "", tools: tuple = (), inject: dict | None = None):
     def node(state: MongleState) -> dict:
-        run_agent(build_system(guide), state["messages"])
+        artifacts = run_agent(build_system(guide), state["messages"], tools, inject)
+        # 웹 검색 출처는 루프가 끝난 뒤 같은 사이트를 합쳐 sources 이벤트로 보낸다 (design §8.2)
+        found = merge_sources([s for name, art in artifacts if name == web_search.name for s in art])
+        if found:
+            get_stream_writer()(events.sources(found))
         return {}
     return node
 
 
-# T3: 감상·표현·용어는 base 프롬프트만으로 답한다 (지침·도구는 T4~T6).
-# 퀴즈 노드도 T7 전까지는 base 프롬프트로 답한다.
+# 표현·용어 지침과 search_curriculum은 T5, 스케치는 T6, 퀴즈 노드는 T7에서 채운다.
 NODES = {
-    "appreciation": _agent(),
+    "appreciation": _agent(APPRECIATION_GUIDE, (web_search,)),
     "expression": _agent(),
     "term": _agent(),
     "chat": _agent(CHAT_GUIDE),
