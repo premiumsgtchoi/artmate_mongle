@@ -3,9 +3,9 @@
 | 항목 | 내용 |
 |---|---|
 | 대응 명세 | `spec.md` v1.2 |
-| 문서 버전 | v1.8 |
+| 문서 버전 | v1.9 |
 | 작성일 | 2026-12-08 |
-| 상태 | 검토 중 |
+| 상태 | 구현 완료 (T10) |
 
 > 이 문서는 `spec.md`의 요구사항을 **어떻게 구현하는가(How)**를 정의한다. 구현 순서와 단위 작업은 `tasks.md`에서 정의한다.
 
@@ -80,6 +80,7 @@ FastAPI (app.py) ── Vercel에서는 하나의 Python 함수
 ├─ app.py                     # FastAPI 진입점: /api/chat, /api/health, frontend/ 정적 연결
 ├─ vercel.json                # 함수 실행 시간(maxDuration)
 ├─ requirements.txt
+├─ pytest.ini                 # 테스트 경로 설정
 ├─ .env.example               # 키 이름만, 실제 키는 .env (git 제외)
 ├─ .gitignore
 ├─ README.md                  # 설치·실행·배포
@@ -96,7 +97,7 @@ FastAPI (app.py) ── Vercel에서는 하나의 Python 함수
 │  ├─ styles.css              # design/tokens.css + 컴포넌트 스타일
 │  ├─ app.js                  # 채팅·이미지·스트림·퀴즈 카드
 │  ├─ assets/mongle-mascot.svg
-│  └─ about/index.html        # 소개 페이지 (/about/, 3단계)
+│  └─ about/                  # 소개 페이지 (/about/): index.html, about.css
 ├─ mongle/
 │  ├─ config.py               # 모델명, 경로, 상수
 │  ├─ llm.py                  # 채팅·임베딩 객체
@@ -115,7 +116,11 @@ FastAPI (app.py) ── Vercel에서는 하나의 Python 함수
 │     ├─ curriculum.py        # search_curriculum
 │     ├─ web.py               # web_search
 │     └─ sketch.py            # draw_sketch, SVG 정제
-└─ tests/
+└─ tests/                     # pytest (API 호출 없음)
+   ├─ fakes.py                # 가짜 모델·가짜 그래프
+   ├─ test_*.py               # 요청·이력·분류·그래프·도구·퀴즈·오류·소개 페이지
+   ├─ test_browser.py         # Edge 헤드리스 점검 실행 (Edge·Node 없으면 건너뜀)
+   └─ browser/                # attach_check.mjs(그림 첨부), error_check.mjs(오류 경로)
 ```
 
 ### 3.1 정적 파일과 API 연결
@@ -490,12 +495,13 @@ supervisor 프롬프트    = 분류 기준(§6.3)
 
 | 대상 | 방법 |
 |---|---|
-| SVG 정제, 코사인 검색 순위, 이력 변환(최근 이미지만), 출처 합치기, NDJSON 형식, supervisor 실패 시 대체 분류 | `pytest` (가짜 모델·가짜 임베딩, API 호출 없음) |
-| 화면 레이아웃·이미지 축소·퀴즈 카드 | 1단계에서 임시 `/api/chat`(고정 이벤트 반환)으로 브라우저 확인 |
-| 시나리오 S1~S10 | spec 인수 기준 체크리스트로 화면에서 수동 확인 |
-| 분류 결과 | 브라우저 개발자 도구 콘솔의 `route` 기록 |
+| SVG 정제, 코사인 검색 순위, 이력 변환(최근 이미지만·연속 학생 메시지 합치기), 출처 합치기, NDJSON 형식, supervisor 실패 시 대체 분류, 도구 강제 라운드, 퀴즈 노드 | `pytest` (가짜 모델·가짜 임베딩, API 호출 없음) |
+| 오류 경로(§13) | `tests/test_errors.py`(Gemini·타빌리 실패·시간 초과, 형식·크기·빈 메시지, 스케치·퀴즈 실패) |
+| 화면: 그림 첨부·오류 경로 | `tests/test_browser.py` → Edge 헤드리스 + 가짜 `fetch`(첨부 직후 전송, 첫 메시지 그림, 끊김·멈춤·413·400·네트워크·스케치 표시 실패) |
+| 시나리오 S1~S10 | spec 인수 기준 점검표(tasks T8)와 최종 시연 점검표(tasks T10)로 화면에서 수동 확인 |
+| 분류·도구 호출 | 브라우저 콘솔의 `[route]`(시연용으로 유지), 서버 로그의 `route=… sketch_now=…`, `라운드 N: 도구 호출 […]` |
 
-1단계에서는 §5.2 이벤트를 고정 순서로 흘려보내는 **임시 `/api/chat`**으로 화면을 개발한다. 이 임시 경로는 2단계 첫 태스크에서 실제 그래프로 완전히 교체하며, 가짜 응답 모드나 설정 스위치를 코드에 남기지 않는다. 시연 리허설은 실제 모델(Flash-Lite)로 한다.
+1단계 화면 개발에 쓴 임시 `/api/chat`은 T3에서 실제 그래프로 완전히 교체했고, 가짜 응답 모드나 설정 스위치는 코드에 남기지 않았다. 시연 리허설은 실제 모델(Flash-Lite)로 한다.
 
 ---
 
@@ -525,4 +531,5 @@ supervisor 프롬프트    = 분류 기준(§6.3)
 | 2026-12-08 | v1.5 | S4 점검 반영: §6.1·§6.3 `Route.sketch_now` 추가, §7 `force_tool`로 첫 라운드 `draw_sketch` 강제·다음 라운드 도구 없음, 라운드별 도구 호출 로그 / §10 대괄호 메모 형식을 직접 쓰지 않기. 결정 위임("알아서 스케치해줘")에 모델이 도구 없이 `[아이디어 스케치를 그림: …]`을 글로 써서 그림이 나오지 않음 |
 | 2026-12-08 | v1.6 | T8 오류 처리: §4 `LLM_TIMEOUT`·`LLM_MAX_RETRIES`·`WEB_TIMEOUT`·`MAX_IMAGE_CHARS`·`STREAM_IDLE_MS` 추가, §13 시간 초과·빈 메시지(400)·그림 크기(413)·스트림 끊김·스케치 표시 실패·공통 원칙. 재시도 기본값 6과 시간 제한 없는 검색이 Vercel 60초를 넘겨 스트림을 끊을 수 있음 |
 | 2026-12-08 | v1.7 | T8 점검 반영: §6.4·§7 용어 노드도 첫 라운드 `search_curriculum` 강제(S8 점검에서 검색 없이 답함) / §5.1 연속된 학생 메시지를 하나로 합쳐 전송(오류 뒤 재입력 시 학생 메시지가 연달아 남음) |
+| 2026-12-08 | v1.9 | T10 최종 점검: 상태를 "구현 완료"로, §3 디렉터리 구조에 `pytest.ini`·`about/about.css`·`tests/` 구성 반영, §14 검증 방법을 최종 테스트 구성(오류 경로·브라우저 점검·로그)으로 갱신 |
 | 2026-12-08 | v1.8 | spec v1.2 반영: §11.4 소개 페이지 구성(카드 5개·대상·질문 예시·안전 원칙), 전용 `about/about.css`, 채팅 화면 불변, 연필 아이콘 |
