@@ -1,47 +1,47 @@
-"""NDJSON 스트림 줄 형식 (design.md §5.2).
-
-지금은 임시 /api/chat을 대상으로 한다. T3에서 가짜 그래프를 쓰는 테스트로 바꾼다.
-"""
+"""/api/chat NDJSON 스트림 줄 형식 (design.md §5.2). 그래프는 가짜로 바꿔 API를 부르지 않는다."""
 import json
 
+import pytest
 from fastapi.testclient import TestClient
 
-from app import app
+import app as main
+from mongle import config, events
+from tests.fakes import FakeGraph
 
-client = TestClient(app)
-TYPES = {"route", "text", "sources", "sketch", "quiz", "error", "done"}
+client = TestClient(main.app)
+BODY = {"messages": [{"role": "user", "text": "안녕하세요"}]}
 
 
-def stream(text):
-    res = client.post("/api/chat", json={"messages": [{"role": "user", "text": text}]})
+@pytest.fixture
+def key(monkeypatch):
+    monkeypatch.setattr(config, "GOOGLE_API_KEY", "test-key")
+
+
+def post(monkeypatch, fake):
+    monkeypatch.setattr(main, "graph", fake)
+    res = client.post("/api/chat", json=BODY)
     assert res.status_code == 200
     assert res.headers["content-type"].startswith("application/x-ndjson")
-    body = res.text
-    assert body.endswith("\n")
-    return [json.loads(line) for line in body.splitlines()]  # 줄마다 JSON 하나
+    assert res.text.endswith("\n")
+    return [json.loads(line) for line in res.text.splitlines()]  # 줄마다 JSON 하나
 
 
-def test_every_line_is_event_with_known_type():
-    events = stream("안녕하세요")
-    assert all(e["type"] in TYPES for e in events)
-    assert events[0]["type"] == "route"
-    assert events[-1]["type"] == "done"
+def test_line_format():
+    assert events.to_line(events.text("명암")) == '{"type": "text", "delta": "명암"}\n'
 
 
-def test_text_event_order():
-    types = [e["type"] for e in stream("안녕하세요")]
-    # route → text… → sketch → sources → done
-    assert types[1] == "text"
-    assert types.index("sketch") > max(i for i, t in enumerate(types) if t == "text")
-    assert types.index("sources") > types.index("sketch")
+def test_graph_events_then_done(monkeypatch, key):
+    out = post(monkeypatch, FakeGraph([events.route("chat"), events.text("안녕"), events.text("하세요")]))
+    assert [e["type"] for e in out] == ["route", "text", "text", "done"]
 
 
-def test_quiz_event_shape():
-    events = stream("퀴즈 내 주세요")
-    assert [e["type"] for e in events] == ["route", "quiz", "done"]
-    items = events[1]["items"]
-    assert 2 <= len(items) <= 3
-    for q in items:
-        assert len(q["options"]) == 4
-        assert 0 <= q["answer_index"] <= 3
-        assert q["question"] and q["explanation"]
+def test_error_hides_exception(monkeypatch, key):
+    out = post(monkeypatch, FakeGraph([events.route("chat")], error=RuntimeError("비밀 내부 오류")))
+    assert out[-1] == {"type": "error", "message": events.ERROR_MESSAGE}
+    assert "비밀" not in json.dumps(out, ensure_ascii=False)
+
+
+def test_missing_key(monkeypatch):
+    monkeypatch.setattr(config, "GOOGLE_API_KEY", "")
+    out = post(monkeypatch, FakeGraph([events.route("chat")]))
+    assert out == [{"type": "error", "message": events.NO_KEY_MESSAGE}]

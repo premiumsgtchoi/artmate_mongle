@@ -2,9 +2,11 @@
 import pytest
 from fastapi.testclient import TestClient
 
-from app import app
+import app as main
+from mongle import config, events
+from tests.fakes import FakeGraph
 
-client = TestClient(app)
+client = TestClient(main.app)
 IMG = "data:image/jpeg;base64,AAAA"
 
 
@@ -23,7 +25,9 @@ def test_bad_request_returns_400(body):
     assert res.status_code == 400
 
 
-def test_valid_request_accepted():
+def test_valid_request_accepted(monkeypatch):
+    monkeypatch.setattr(config, "GOOGLE_API_KEY", "test-key")
+    monkeypatch.setattr(main, "graph", FakeGraph([events.route("appreciation")]))
     body = {
         "messages": [
             {"role": "user", "text": "(앞에서 올린 그림) 이거 봐 주세요"},

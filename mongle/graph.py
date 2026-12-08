@@ -1,0 +1,99 @@
+"""랭그래프: 상태, supervisor, 노드 6개, 그래프 조립 (design.md §6)."""
+import logging
+from typing import TypedDict
+
+from langchain_core.messages import BaseMessage, HumanMessage, SystemMessage
+from langgraph.config import get_stream_writer
+from langgraph.graph import END, START, StateGraph
+from pydantic import BaseModel
+
+from mongle import events
+from mongle.agent_loop import run_agent
+from mongle.history import Route as RouteName, has_image
+from mongle.llm import get_chat_model
+from mongle.prompts.agents import CHAT_GUIDE, build_system
+from mongle.prompts.supervisor import SUPERVISOR_PROMPT
+
+logger = logging.getLogger(__name__)
+SUPERVISOR_RECENT = 6  # supervisor에 보내는 최근 메시지 수
+
+
+class MongleState(TypedDict):
+    messages: list[BaseMessage]   # 요청마다 브라우저 이력으로 새로 만든다
+    prev_route: str | None        # 직전 분류
+    route: str                    # supervisor 분류 결과
+
+
+class Route(BaseModel):
+    route: RouteName
+    reason: str   # 개발 확인용, 화면 표시 안 함
+
+
+# ---------- supervisor ----------
+def _supervisor_input(messages: list[BaseMessage], prev_route: str | None) -> HumanMessage:
+    """최근 대화를 대화록으로 정리하고, 마지막 학생 메시지에 이미지가 있으면 함께 붙인다."""
+    lines = []
+    for m in messages[-SUPERVISOR_RECENT:]:
+        who = "학생" if isinstance(m, HumanMessage) else "몽글이"
+        mark = " (그림을 함께 올림)" if has_image(m) else ""
+        lines.append(f"{who}: {m.text}{mark}")
+    text = f"[직전 분류] {prev_route or '없음'}\n\n[최근 대화]\n" + "\n".join(lines)
+    parts = [{"type": "text", "text": text}]
+    last = messages[-1]
+    if has_image(last):
+        parts += [p for p in last.content if isinstance(p, dict) and p.get("type") == "image_url"]
+    return HumanMessage(parts)
+
+
+def classify(messages: list[BaseMessage], prev_route: str | None) -> str:
+    """구조화 출력 1회로 분류한다. 실패하면 prev_route, 그것도 없으면 chat (대화는 끊기지 않음)."""
+    try:
+        result = get_chat_model().with_structured_output(Route).invoke(
+            [SystemMessage(SUPERVISOR_PROMPT), _supervisor_input(messages, prev_route)]
+        )
+        if result is None:
+            raise ValueError("분류 응답을 해석하지 못함")
+        logger.info("route=%s reason=%s", result.route, result.reason)
+        return result.route
+    except Exception:
+        logger.exception("supervisor 분류 실패, 대체 분류 사용")
+        return prev_route or "chat"
+
+
+def supervisor(state: MongleState) -> dict:
+    route = classify(state["messages"], state.get("prev_route"))
+    get_stream_writer()(events.route(route))
+    return {"route": route}
+
+
+# ---------- 에이전트 노드 ----------
+def _agent(guide: str = ""):
+    def node(state: MongleState) -> dict:
+        run_agent(build_system(guide), state["messages"])
+        return {}
+    return node
+
+
+# T3: 감상·표현·용어는 base 프롬프트만으로 답한다 (지침·도구는 T4~T6).
+# 퀴즈 노드도 T7 전까지는 base 프롬프트로 답한다.
+NODES = {
+    "appreciation": _agent(),
+    "expression": _agent(),
+    "term": _agent(),
+    "chat": _agent(CHAT_GUIDE),
+    "quiz": _agent(),
+}
+
+
+def build_graph():
+    g = StateGraph(MongleState)
+    g.add_node("supervisor", supervisor)
+    for name, node in NODES.items():
+        g.add_node(name, node)
+        g.add_edge(name, END)
+    g.add_edge(START, "supervisor")
+    g.add_conditional_edges("supervisor", lambda s: s["route"], list(NODES))
+    return g.compile()
+
+
+graph = build_graph()

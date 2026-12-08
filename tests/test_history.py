@@ -1,0 +1,49 @@
+"""요청 이력 → 랭체인 메시지 변환 (최근 이미지만)."""
+from langchain_core.messages import AIMessage, HumanMessage
+
+from mongle.history import Message, has_image, to_messages
+
+IMG1 = "data:image/jpeg;base64,AAAA"
+IMG2 = "data:image/png;base64,BBBB"
+
+
+def msgs(*items):
+    return [Message(**m) for m in items]
+
+
+def test_roles_are_mapped():
+    out = to_messages(msgs({"role": "user", "text": "안녕"}, {"role": "assistant", "text": "안녕하세요"},
+                           {"role": "user", "text": "명암이 뭐예요?"}))
+    assert [type(m) for m in out] == [HumanMessage, AIMessage, HumanMessage]
+    assert out[2].content == "명암이 뭐예요?"
+
+
+def test_only_latest_image_is_sent():
+    out = to_messages(msgs(
+        {"role": "user", "text": "이 그림 봐 주세요", "image": IMG1},
+        {"role": "assistant", "text": "좋아요."},
+        {"role": "user", "text": "이것도요", "image": IMG2},
+    ))
+    assert not has_image(out[0])
+    assert out[0].content == "(앞에서 올린 그림) 이 그림 봐 주세요"
+    assert has_image(out[2])
+    assert out[2].content == [{"type": "text", "text": "이것도요"}, {"type": "image_url", "image_url": IMG2}]
+
+
+def test_latest_image_stays_when_not_last_message():
+    out = to_messages(msgs(
+        {"role": "user", "text": "봐 주세요", "image": IMG1},
+        {"role": "assistant", "text": "무엇이 보이나요?"},
+        {"role": "user", "text": "나무요"},
+    ))
+    assert has_image(out[0]) and not has_image(out[2])
+
+
+def test_image_only_message_and_empty_reply():
+    out = to_messages(msgs(
+        {"role": "user", "text": "안녕"},
+        {"role": "assistant", "text": ""},          # 빈 답은 뺀다
+        {"role": "user", "text": "", "image": IMG1},  # 그림만 올림
+    ))
+    assert len(out) == 2
+    assert out[1].content == [{"type": "image_url", "image_url": IMG1}]

@@ -78,17 +78,17 @@ tasks.md의 T○ 진행해줘.
 ## 2단계: 에이전트
 
 ### T3. 그래프 뼈대·supervisor·생각 에이전트 · FR-06~08, FR-12, design §5.3·§6·§7·§10
-- [ ] **임시 `/api/chat`을 삭제**하고 실제 그래프 호출로 교체 (임시 코드가 남지 않았는지 확인)
-- [ ] `mongle/history.py`, `events.py`, `agent_loop.py`(아트메이트 `agent.py` 참고, `MAX_TOOL_ROUNDS=3`)
-- [ ] `mongle/graph.py`: 상태, supervisor(`Route` 구조화 출력, 분류 규칙 8개, 실패 시 대체), 노드 5개 등록. 이 태스크에서는 감상·표현·용어도 base 프롬프트만으로 답하게 둔다
-- [ ] `mongle/prompts/base.py`(P1~P8, 3인칭 지시문), `supervisor.py`, `agents.py`의 생각 지침
-- [ ] `tests/`: 이력 변환(최근 이미지만), supervisor 실패 시 대체 분류
+- [x] **임시 `/api/chat`을 삭제**하고 실제 그래프 호출로 교체 (임시 코드가 남지 않았는지 확인)
+- [x] `mongle/history.py`, `events.py`, `agent_loop.py`(아트메이트 `agent.py` 참고, `MAX_TOOL_ROUNDS=3`)
+- [x] `mongle/graph.py`: 상태, supervisor(`Route` 구조화 출력, 분류 규칙 8개, 실패 시 대체), 노드 5개 등록. 이 태스크에서는 감상·표현·용어도 base 프롬프트만으로 답하게 둔다
+- [x] `mongle/prompts/base.py`(P1~P8, 3인칭 지시문), `supervisor.py`, `agents.py`의 생각 지침
+- [x] `tests/`: 이력 변환(최근 이미지만), supervisor 실패 시 대체 분류
 
 **확인 포인트**
-- [ ] "안녕하세요"에 몽글이 소개와 할 수 있는 일을 존댓말로 답한다(S9 일부).
+- [x] "안녕하세요"에 몽글이 소개와 할 수 있는 일을 존댓말로 답한다(S9 일부).
 - [ ] 반말로 3턴 이어 가도 존댓말이 유지되고, 앞 대화를 기억한다(S10 일부).
 - [ ] 콘솔에서 "명암이 뭐예요?"는 `term`, "퀴즈 내 주세요"는 `quiz`, "내 그림 봐 주세요"는 `expression`으로 분류된다.
-- [ ] 임시 응답 코드가 저장소에 남아 있지 않다.
+- [x] 임시 응답 코드가 저장소에 남아 있지 않다.
 
 ---
 
