@@ -3,9 +3,59 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>몽글</title>
+  <title>몽글 · 초등 미술 학습 도우미</title>
+  <link rel="icon" href="assets/mongle-mascot.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Jua&display=swap">
+  <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <p>몽글 준비 중</p>
+  <div class="app">
+    <!-- 상단 바 -->
+    <header class="topbar">
+      <div class="col">
+        <a class="logo" href="/"><img src="assets/mongle-mascot.svg" alt="">몽글</a>
+        <button class="btn btn-ghost btn-sm" type="button" id="reset">새 대화</button>
+        <a class="toplink" href="/about/">몽글 소개</a>
+      </div>
+    </header>
+
+    <!-- 메시지 영역 (이 영역만 스크롤) -->
+    <main class="msgs" id="msgs" aria-live="polite">
+      <div class="col" id="thread">
+        <section class="empty" id="empty">
+          <img src="assets/mongle-mascot.svg" alt="">
+          <h1>안녕하세요! 저는 미술 친구 몽글이에요.</h1>
+          <p>오늘은 어떤 그림을 보여 주실래요? 그림을 올리거나 궁금한 것을 편하게 물어보세요.</p>
+          <span class="chips-title">이렇게 물어볼 수 있어요</span>
+          <div class="chips">
+            <button class="chip" type="button">그림 같이 감상해요</button>
+            <button class="chip" type="button">내 그림 봐 주세요</button>
+            <button class="chip" type="button">아이디어 스케치 그려 주세요</button>
+            <button class="chip" type="button">명암이 뭐예요?</button>
+            <button class="chip" type="button">퀴즈 내 주세요</button>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <!-- 입력 영역 -->
+    <footer class="composer">
+      <div class="col">
+        <div class="bar">
+          <button class="icon-btn attach" type="button" id="attach" aria-label="그림 첨부">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5l-8.6 8.6a5.5 5.5 0 0 1-7.8-7.8l8.6-8.6a3.7 3.7 0 0 1 5.2 5.2l-8.6 8.6a1.8 1.8 0 0 1-2.6-2.6l7.9-7.9"/></svg>
+          </button>
+          <textarea id="input" rows="1" placeholder="몽글이에게 궁금한 것을 적어 보세요" aria-label="메시지 입력"></textarea>
+          <button class="icon-btn send" type="button" id="send" aria-label="보내기" disabled>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4z"/></svg>
+          </button>
+        </div>
+        <p class="notice">얼굴이나 이름표가 보이는 사진은 올리지 마세요.</p>
+      </div>
+    </footer>
+  </div>
+  <script src="app.js"></script>
 </body>
 </html>
