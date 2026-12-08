@@ -1,5 +1,6 @@
 """웹 검색 도구 web_search (design.md §8.2, 아트메이트 tools/web.py 참고)."""
 import logging
+from concurrent.futures import ThreadPoolExecutor
 from functools import lru_cache
 from urllib.parse import urlparse
 
@@ -9,7 +10,8 @@ from langchain_tavily import TavilySearch
 from mongle import config
 
 logger = logging.getLogger(__name__)
-FAILED = "웹 검색 실패: 확인된 정보만으로 짧게 답할 것"
+_POOL = ThreadPoolExecutor(max_workers=4)
+FAILED ="웹 검색 실패: 확인된 정보만으로 짧게 답할 것"
 
 # 신뢰 도메인과 출처 표기용 기관명 (OI-06)
 TRUSTED_DOMAINS = {
@@ -29,8 +31,10 @@ def get_tavily() -> TavilySearch:
 
 
 def _search(query: str, domains: list[str] | None) -> list[dict]:
+    # 타빌리 클라이언트에는 시간 제한이 없어서 WEB_TIMEOUT을 넘기면 TimeoutError로 실패 처리한다
+    future = _POOL.submit(get_tavily().invoke, {"query": query, "include_domains": domains})
     try:
-        res = get_tavily().invoke({"query": query, "include_domains": domains})
+        res = future.result(timeout=config.WEB_TIMEOUT)
     except ToolException:  # 결과 0건이면 TavilySearch가 예외를 낸다
         return []
     if "error" in res:

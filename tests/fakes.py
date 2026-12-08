@@ -9,8 +9,9 @@ class FakeLLM:
     rounds: 라운드별 응답. 문자열이면 글자 답, dict면 도구 호출({"name", "args"})."""
 
     def __init__(self, route="chat", reply="안녕하세요. 저는 몽글이에요.", fail=False, none=False, rounds=None,
-                 invoke_reply="", quiz=None, sketch_now=False):
+                 invoke_reply="", quiz=None, sketch_now=False, stream_error=None, invoke_error=None):
         self.route, self.fail, self.none, self.sketch_now = route, fail, none, sketch_now
+        self.stream_error, self.invoke_error = stream_error, invoke_error  # 스트림 중간·스케치 호출 실패 흉내
         self.rounds = list(rounds) if rounds else [reply]
         self.invoke_reply, self.quiz = invoke_reply, quiz
         self.seen, self.bound = {}, []
@@ -18,6 +19,8 @@ class FakeLLM:
     def invoke(self, messages):  # 스케치 그리기용 1회 호출
         from langchain_core.messages import AIMessage
         self.seen["invoke"] = messages
+        if self.invoke_error:
+            raise self.invoke_error
         return AIMessage(self.invoke_reply)
 
     def with_structured_output(self, schema):
@@ -48,6 +51,8 @@ class FakeLLM:
             return
         for i in range(0, len(step), 3):
             yield AIMessageChunk(content=step[i:i + 3])
+        if self.stream_error:
+            raise self.stream_error
 
 
 class FakeGraph:

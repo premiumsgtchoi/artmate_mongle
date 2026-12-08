@@ -31,3 +31,7 @@ WEB_MAX_RESULTS = 3
 WEB_MIN_TRUSTED = 2
 QUIZ_MIN_STUDENT_MESSAGES = 2  # 이보다 학생 메시지가 적으면 퀴즈 대신 안내
 SKETCH_MAX_CHARS = 20000  # 스케치 SVG 길이 상한
+LLM_TIMEOUT = 25          # Gemini 호출 한 번의 시간 상한(초)
+LLM_MAX_RETRIES = 1       # 기본값 6이면 사용량 초과 때 Vercel 60초를 넘김
+WEB_TIMEOUT = 10          # 타빌리 검색 한 번의 시간 상한(초)
+MAX_IMAGE_CHARS = 3_000_000  # 요청 속 이미지 데이터 URL 길이 상한(약 2.2MB), 넘으면 413

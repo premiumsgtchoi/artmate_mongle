@@ -20,6 +20,13 @@ class Message(BaseModel):
             raise ValueError("image는 JPG/PNG 데이터 URL이어야 합니다")
         return v
 
+    @model_validator(mode="after")
+    def check_not_empty(self):
+        # 빈 학생 메시지(글도 그림도 없음)는 모델이 받지 않으므로 400 (design §13)
+        if self.role == "user" and not self.text.strip() and not self.image:
+            raise ValueError("빈 학생 메시지")
+        return self
+
 
 class ChatRequest(BaseModel):
     messages: list[Message] = Field(min_length=1)

@@ -4,9 +4,11 @@
 
   var IMAGE_MAX_SIDE = 1024;       // config.py와 같은 값
   var IMAGE_JPEG_QUALITY = 0.85;
+  var STREAM_IDLE_MS = 65000;   // design §4. 테스트에서만 window.MONGLE_STREAM_IDLE_MS로 짧게 바꾼다
   var MSG = {
     error: '지금은 답을 만들 수 없어요. 잠시 뒤 다시 보내 주세요.',
     tooBig: '그림이 너무 커요. 다른 그림을 올려 주세요.',
+    badRequest: '보낸 내용을 확인하지 못했어요. 다시 보내 주세요.',
     badType: 'JPG나 PNG 그림만 올릴 수 있어요.',
     preparing: '그림을 준비하고 있어요. 잠시만 기다려 주세요.',
     notice: '얼굴이나 이름표가 보이는 사진은 올리지 마세요.'
@@ -179,9 +181,11 @@
       case 'sketch':
         var im = el('img', 'sketch');
         im.alt = '몽글이가 그린 참고 스케치';
+        var note = el('p', 'sketch-note', '몽글이가 그린 참고 스케치예요. 내 그림은 직접 그려 보세요.');
+        im.onerror = function () { im.remove(); note.remove(); };   // 표시하지 못하면 글 답만 남긴다
         im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(ev.svg || '');
         bubble(r).appendChild(im);
-        r.bub.appendChild(el('p', 'sketch-note', '몽글이가 그린 참고 스케치예요. 내 그림은 직접 그려 보세요.'));
+        r.bub.appendChild(note);
         if (ev.scene) r.memos.push('[아이디어 스케치를 그림: ' + ev.scene + ']');
         break;
       case 'sources':
@@ -227,6 +231,17 @@
     setBusy(true);
     var r = startReply();
     var my = controller = new AbortController();
+    // 응답이 STREAM_IDLE_MS 동안 멈추면 끊고 오류로 처리한다 (서버가 멈춰도 입력창이 잠긴 채로 남지 않게)
+    var timedOut = false, idle = null, reader = null;
+    function arm() {
+      clearTimeout(idle);
+      idle = setTimeout(function () {
+        timedOut = true;
+        my.abort();
+        if (reader) reader.cancel().catch(function () {});   // 대기 중인 읽기도 확실히 끝낸다
+      }, window.MONGLE_STREAM_IDLE_MS || STREAM_IDLE_MS);
+    }
+    arm();
     try {
       var res = await fetch('/api/chat', {
         method: 'POST',
@@ -234,11 +249,13 @@
         body: JSON.stringify(buildRequest()),
         signal: my.signal
       });
-      if (!res.ok) throw new Fail(res.status === 413 ? MSG.tooBig : MSG.error);
+      if (!res.ok) throw new Fail(res.status === 413 ? MSG.tooBig : res.status === 400 ? MSG.badRequest : MSG.error);
 
       // NDJSON을 줄 단위로 읽는다
-      var reader = res.body.getReader(), decoder = new TextDecoder(), buf = '';
+      reader = res.body.getReader();
+      var decoder = new TextDecoder(), buf = '';
       for (;;) {
+        arm();
         var chunk = await reader.read();
         if (chunk.done) break;
         buf += decoder.decode(chunk.value, { stream: true });
@@ -252,10 +269,11 @@
       if (!r.done) throw new Fail(MSG.error);
       history.push({ role: 'assistant', text: [r.raw.trim()].concat(r.memos).filter(Boolean).join('\n') });
     } catch (e) {
-      if (my.signal.aborted) return;   // 새 대화로 취소됨
-      r.row.remove();
+      if (my.signal.aborted && !timedOut) return;   // 새 대화로 취소됨
+      r.row.remove();   // 끊긴 부분 답은 지우고 오류 말풍선 한 줄만 보인다
       showError(e instanceof Fail ? e.message : MSG.error);
     } finally {
+      clearTimeout(idle);
       if (controller === my) {
         controller = null;
         setBusy(false);

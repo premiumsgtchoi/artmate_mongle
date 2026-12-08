@@ -13,6 +13,8 @@ def get_chat_model(**kwargs) -> ChatGoogleGenerativeAI:
         model=config.GEMINI_MODEL,
         google_api_key=config.GOOGLE_API_KEY,
         thinking_level=config.THINKING_LEVEL,
+        timeout=config.LLM_TIMEOUT,
+        max_retries=config.LLM_MAX_RETRIES,
         **kwargs,
     )
 

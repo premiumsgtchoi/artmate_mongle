@@ -36,6 +36,8 @@ def chat(req: ChatRequest):
     # 내용은 남기지 않고 메시지 수와 이미지 위치·크기만 기록한다 (design §5.3)
     images = [f"{i}번째 {len(m.image) // 1024}KB" for i, m in enumerate(req.messages) if m.image]
     logger.info("chat 요청: 메시지 %d개, 이미지 %s", len(req.messages), ", ".join(images) or "없음")
+    if any(m.image and len(m.image) > config.MAX_IMAGE_CHARS for m in req.messages):
+        return JSONResponse(status_code=413, content={"detail": "그림이 너무 커요."})  # design §13
 
     def gen():
         if not config.GOOGLE_API_KEY:
