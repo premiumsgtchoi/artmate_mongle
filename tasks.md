@@ -33,13 +33,13 @@ tasks.md의 T○ 진행해줘.
 - [x] `app.py`: `/api/health`(키 설정 여부만 반환) + `frontend/` mount, `frontend/index.html`은 "몽글 준비 중" 한 줄
 - [x] `vercel.json`(`app.py` maxDuration 60), `README.md`(설치·실행·배포)
 - [x] 첫 커밋·푸시
-- [ ] (사용자) Vercel에서 저장소 Import, 환경 변수 `GOOGLE_API_KEY`·`TAVILY_API_KEY` 입력
+- [x] (사용자) Vercel에서 저장소 Import, 환경 변수 `GOOGLE_API_KEY`·`TAVILY_API_KEY` 입력
 
 **확인 포인트**
 - [x] 로컬 `http://127.0.0.1:8000`에 "몽글 준비 중"이 보이고 `/api/health`가 응답한다.
 - [x] 터미널 테스트에서 Gemini 한 문장 응답과 임베딩 벡터가 나온다.
-- [ ] Vercel 배포 주소에서도 같은 화면과 `/api/health`가 동작한다.
-- [ ] GitHub에 `.env`가 올라가지 않았다.
+- [x] Vercel 배포 주소에서도 같은 화면과 `/api/health`가 동작한다.
+- [x] GitHub에 `.env`가 올라가지 않았다.
 
 ---
 
