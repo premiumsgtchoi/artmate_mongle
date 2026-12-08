@@ -12,7 +12,7 @@ from mongle.history import ChatRequest, to_messages
 
 logging.basicConfig(level=logging.WARNING)
 logging.getLogger("mongle").setLevel(logging.INFO)  # 분류 이유·교육과정 검색 코드는 서버 로그에만 (design §8.1)
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("mongle.app")
 app = FastAPI()
 
 
@@ -33,6 +33,10 @@ def health():
 
 @app.post("/api/chat")
 def chat(req: ChatRequest):
+    # 내용은 남기지 않고 메시지 수와 이미지 위치·크기만 기록한다 (design §5.3)
+    images = [f"{i}번째 {len(m.image) // 1024}KB" for i, m in enumerate(req.messages) if m.image]
+    logger.info("chat 요청: 메시지 %d개, 이미지 %s", len(req.messages), ", ".join(images) or "없음")
+
     def gen():
         if not config.GOOGLE_API_KEY:
             yield events.to_line(events.error(events.NO_KEY_MESSAGE))

@@ -66,6 +66,17 @@ def test_short_exclamation_after_image_conversation(monkeypatch):
     assert len(llm.seen["supervisor"][1].content) == 1
 
 
+def test_own_work_answer_rule(monkeypatch):
+    # "직접 그린 작품인가요?" → "직접 그린 작품이에요"는 감상 흐름의 답이어도 expression 규칙이 먼저
+    assert '"직접 그린 작품이에요"' in SUPERVISOR_PROMPT
+    assert "규칙 6보다 이 규칙을 먼저 적용한다" in SUPERVISOR_PROMPT
+    assert SUPERVISOR_PROMPT.index("직접 그린 작품이에요") < SUPERVISOR_PROMPT.index("6. 몽글이의 직전 질문")
+    llm = use(monkeypatch, FakeLLM())
+    graph.classify([WITH_IMAGE, AIMessage("직접 그린 작품인가요?"), HumanMessage("직접 그린 작품이에요")], "appreciation")
+    text = sent_text(llm)
+    assert "몽글이: 직접 그린 작품인가요?" in text and "[분류할 학생 메시지] 직접 그린 작품이에요" in text
+
+
 def test_prompt_has_conditions_for_short_messages_and_images():
     assert '짧은 감탄이나 부르는 말(예: "야"' in SUPERVISOR_PROMPT           # 짧은 감탄·인사 → chat
     assert "몽글이의 직전 질문에 대한 답" in SUPERVISOR_PROMPT                # prev_route 유지 조건

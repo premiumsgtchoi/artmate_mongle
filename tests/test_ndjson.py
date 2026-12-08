@@ -41,6 +41,16 @@ def test_error_hides_exception(monkeypatch, key):
     assert "비밀" not in json.dumps(out, ensure_ascii=False)
 
 
+def test_first_message_image_reaches_graph(monkeypatch, key):
+    # 대화 첫 메시지에 그림: 그래프가 받는 메시지에 이미지 파트가 있어야 한다
+    fake = FakeGraph([events.route("appreciation")])
+    monkeypatch.setattr(main, "graph", fake)
+    img = "data:image/jpeg;base64," + "A" * 4000
+    client.post("/api/chat", json={"messages": [{"role": "user", "text": "그림 같이 감상해요", "image": img}]})
+    (first,) = fake.state["messages"]
+    assert first.content == [{"type": "text", "text": "그림 같이 감상해요"}, {"type": "image_url", "image_url": img}]
+
+
 def test_missing_key(monkeypatch):
     monkeypatch.setattr(config, "GOOGLE_API_KEY", "")
     out = post(monkeypatch, FakeGraph([events.route("chat")]))

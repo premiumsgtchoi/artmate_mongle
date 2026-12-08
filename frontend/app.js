@@ -8,6 +8,7 @@
     error: '지금은 답을 만들 수 없어요. 잠시 뒤 다시 보내 주세요.',
     tooBig: '그림이 너무 커요. 다른 그림을 올려 주세요.',
     badType: 'JPG나 PNG 그림만 올릴 수 있어요.',
+    preparing: '그림을 준비하고 있어요. 잠시만 기다려 주세요.',
     notice: '얼굴이나 이름표가 보이는 사진은 올리지 마세요.'
   };
 
@@ -20,6 +21,8 @@
   var history = [];          // {role, text, image?}
   var prevRoute = null;
   var pendingImage = null;   // 다음 전송에 1회 첨부할 데이터 URL
+  var imageLoading = false;  // 그림을 줄이는 중이면 전송 잠금
+  var imageToken = 0;        // 새 첨부·새 대화 시 이전 준비 작업을 무시하기 위한 번호
   var busy = false;
   var controller = null;     // 진행 중인 요청 (새 대화 시 취소)
 
@@ -43,7 +46,7 @@
   }
 
   function update() {
-    send.disabled = busy || !(input.value.trim() || pendingImage);
+    send.disabled = busy || imageLoading || !(input.value.trim() || pendingImage);
     input.disabled = busy;
     attach.disabled = busy;
   }
@@ -258,7 +261,7 @@
   }
 
   function submit() {
-    if (busy) return;
+    if (busy || imageLoading) return;   // 그림 준비가 끝나기 전에는 보내지 않음 (그림 누락 방지)
     var text = input.value.trim();
     if (!text && !pendingImage) return;
     empty.remove();
@@ -290,8 +293,13 @@
   // JPG/PNG만 받아 긴 변 1024px, JPEG 0.85로 줄인다
   function loadImage(f) {
     if (!/^image\/(jpeg|png)$/.test(f.type)) { showNotice(MSG.badType); return; }
-    var url = URL.createObjectURL(f), img = new Image();
+    var url = URL.createObjectURL(f), img = new Image(), token = ++imageToken;
+    imageLoading = true;
+    showNotice(MSG.preparing);
+    update();
     img.onload = function () {
+      if (token !== imageToken) { URL.revokeObjectURL(url); return; }   // 새 첨부·새 대화로 취소됨
+      imageLoading = false;
       var s = Math.min(1, IMAGE_MAX_SIDE / Math.max(img.width, img.height));
       var c = document.createElement('canvas');
       c.width = Math.round(img.width * s);
@@ -304,7 +312,12 @@
       pendingImage = c.toDataURL('image/jpeg', IMAGE_JPEG_QUALITY);
       renderPreview(); showNotice(); update();
     };
-    img.onerror = function () { URL.revokeObjectURL(url); showNotice(MSG.badType); };
+    img.onerror = function () {
+      URL.revokeObjectURL(url);
+      if (token !== imageToken) return;
+      imageLoading = false;
+      showNotice(MSG.badType); update();
+    };
     img.src = url;
   }
 
@@ -349,6 +362,7 @@
   $('reset').addEventListener('click', function () {
     if (controller) { controller.abort(); controller = null; }
     history = []; prevRoute = null;
+    imageToken++; imageLoading = false;   // 준비 중인 그림도 취소
     clearImage();
     thread.replaceChildren(empty);
     input.value = ''; input.style.height = '';

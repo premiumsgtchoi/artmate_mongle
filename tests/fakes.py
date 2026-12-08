@@ -43,8 +43,10 @@ class FakeLLM:
 class FakeGraph:
     def __init__(self, events=(), error=None):
         self.events, self.error = list(events), error
+        self.state = None
 
     def stream(self, state, stream_mode):
+        self.state = state
         yield from self.events
         if self.error:
             raise self.error

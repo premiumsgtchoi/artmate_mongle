@@ -7,11 +7,21 @@ from mongle.tools import curriculum, web
 from tests.fakes import FakeLLM
 
 
-def run(monkeypatch, llm):
+def run(monkeypatch, llm, messages=None):
     monkeypatch.setattr(graph, "get_chat_model", lambda **kw: llm)
     monkeypatch.setattr(agent_loop, "get_chat_model", lambda **kw: llm)
-    state = {"messages": [HumanMessage("안녕하세요")], "prev_route": None}
+    state = {"messages": messages or [HumanMessage("안녕하세요")], "prev_route": None}
     return list(graph.graph.stream(state, stream_mode="custom"))
+
+
+def test_first_message_image_reaches_supervisor_and_agent(monkeypatch):
+    img = "data:image/jpeg;base64,AAAA"
+    first = HumanMessage([{"type": "text", "text": "그림 같이 감상해요"}, {"type": "image_url", "image_url": img}])
+    llm = FakeLLM(route="appreciation", reply="가장 먼저 무엇이 보이나요?")
+    run(monkeypatch, llm, [first])
+    sup = llm.seen["supervisor"][1].content
+    assert "[이번 메시지의 그림] 있음" in sup[0]["text"] and sup[1]["image_url"] == img
+    assert llm.seen["agent"][1].content[1] == {"type": "image_url", "image_url": img}
 
 
 def test_route_then_streamed_text(monkeypatch):
