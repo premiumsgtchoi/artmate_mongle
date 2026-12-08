@@ -9,8 +9,8 @@ class FakeLLM:
     rounds: 라운드별 응답. 문자열이면 글자 답, dict면 도구 호출({"name", "args"})."""
 
     def __init__(self, route="chat", reply="안녕하세요. 저는 몽글이에요.", fail=False, none=False, rounds=None,
-                 invoke_reply="", quiz=None):
-        self.route, self.fail, self.none = route, fail, none
+                 invoke_reply="", quiz=None, sketch_now=False):
+        self.route, self.fail, self.none, self.sketch_now = route, fail, none, sketch_now
         self.rounds = list(rounds) if rounds else [reply]
         self.invoke_reply, self.quiz = invoke_reply, quiz
         self.seen, self.bound = {}, []
@@ -31,7 +31,7 @@ class FakeLLM:
                 outer.seen["supervisor"] = messages
                 if outer.fail:
                     raise RuntimeError("사용량 초과")
-                return None if outer.none else schema(route=outer.route, reason="테스트")
+                return None if outer.none else schema(route=outer.route, sketch_now=outer.sketch_now, reason="테스트")
 
         return Runner()
 

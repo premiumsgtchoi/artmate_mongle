@@ -1,5 +1,5 @@
 """그래프 연결: supervisor → 노드 → 스트림 이벤트 (가짜 모델, API 호출 없음)."""
-from langchain_core.messages import HumanMessage, ToolMessage
+from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 
 from mongle import agent_loop, config, graph
 from mongle.prompts.agents import APPRECIATION_GUIDE, CHAT_GUIDE, EXPRESSION_GUIDE, TERM_GUIDE
@@ -92,6 +92,31 @@ def test_expression_draws_sketch_after_text(monkeypatch):
     assert types[0] == "route" and types[-1] == "sketch" and "text" in types
     assert events[-1]["scene"] == "바닷가 모래성" and events[-1]["svg"].startswith("<svg")
     assert ["search_curriculum", "draw_sketch"] == llm.bound[0][0]
+
+
+SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"><circle r="5"/></svg>'
+SKETCH_CALL = {"name": "draw_sketch", "args": {"scene": "가족 세 명이 나란히 선 초상화", "subjects": "가족", "composition": "가운데"}}
+
+
+def test_sketch_now_forces_draw_sketch_then_no_tools(monkeypatch):
+    llm = FakeLLM(route="expression", sketch_now=True, invoke_reply=SVG, rounds=[SKETCH_CALL, "참고 스케치를 그렸어요."])
+    monkeypatch.setattr(sketch, "get_chat_model", lambda **kw: llm)
+    events = run(monkeypatch, llm, [HumanMessage("가족 초상화 예시 스케치해줄래?"), AIMessage("누구를 그릴까요?"),
+                                    HumanMessage("그냥 네가 알아서 스케치해줘")])
+    assert [c for _, c in llm.bound] == ["draw_sketch", "none"]  # 첫 라운드 강제, 다음 라운드 도구 없음
+    assert events[-1]["type"] == "sketch" and events[-1]["scene"] == "가족 세 명이 나란히 선 초상화"
+
+
+def test_no_force_without_sketch_now(monkeypatch):
+    llm = FakeLLM(route="expression", sketch_now=False, rounds=["무엇을 그려 볼까요?"])
+    run(monkeypatch, llm, [HumanMessage("스케치 그려 주세요")])
+    assert [c for _, c in llm.bound] == [None]
+
+
+def test_sketch_now_ignored_outside_expression(monkeypatch):
+    llm = FakeLLM(route="chat", sketch_now=True, rounds=["안녕하세요."])
+    run(monkeypatch, llm)
+    assert llm.bound == []  # 생각 노드에는 도구가 없고 강제도 없다
 
 
 def test_tool_rounds_are_capped(monkeypatch):

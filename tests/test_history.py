@@ -56,3 +56,5 @@ def test_old_image_mark_is_same_everywhere():
     app_js = (config.FRONTEND_DIR / "app.js").read_text(encoding="utf-8")
     assert f"'{OLD_IMAGE_MARK}'" in app_js
     assert OLD_IMAGE_MARK in BASE_PROMPT
+    assert "대괄호 메모 형식을 답에 직접 쓰지 않는다" in BASE_PROMPT  # 메모를 흉내 내지 않게
+    assert "'[아이디어 스케치를 그림: '" in app_js and "'[퀴즈를 냄: '" in app_js

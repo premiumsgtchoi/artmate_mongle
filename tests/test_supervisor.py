@@ -22,18 +22,19 @@ def sent_text(llm):
 
 def test_returns_model_route(monkeypatch):
     use(monkeypatch, FakeLLM(route="term"))
-    assert graph.classify(HELLO, None) == "term"
+    assert graph.classify(HELLO, None).route == "term"
 
 
 @pytest.mark.parametrize("prev, expected", [("appreciation", "appreciation"), (None, "chat")])
 def test_fallback_on_error(monkeypatch, prev, expected):
     use(monkeypatch, FakeLLM(fail=True))
-    assert graph.classify(HELLO, prev) == expected
+    r = graph.classify(HELLO, prev)
+    assert r.route == expected and r.sketch_now is False
 
 
 def test_fallback_on_unparsed_result(monkeypatch):
     use(monkeypatch, FakeLLM(none=True))
-    assert graph.classify(HELLO, "expression") == "expression"
+    assert graph.classify(HELLO, "expression").route == "expression"
 
 
 def test_input_separates_previous_and_current(monkeypatch):
@@ -75,6 +76,13 @@ def test_own_work_answer_rule(monkeypatch):
     graph.classify([WITH_IMAGE, AIMessage("직접 그린 작품인가요?"), HumanMessage("직접 그린 작품이에요")], "appreciation")
     text = sent_text(llm)
     assert "몽글이: 직접 그린 작품인가요?" in text and "[분류할 학생 메시지] 직접 그린 작품이에요" in text
+
+
+def test_sketch_now_criteria_in_prompt():
+    assert "sketch_now" in SUPERVISOR_PROMPT
+    assert '"그냥 알아서 스케치해 줘" → true' in SUPERVISOR_PROMPT
+    assert '"스케치 그려 주세요"(장면 없음) → false' in SUPERVISOR_PROMPT
+    assert "sketch_now" in graph.Route.model_json_schema()["required"]
 
 
 def test_prompt_has_conditions_for_short_messages_and_images():

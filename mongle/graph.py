@@ -5,7 +5,7 @@ from typing import TypedDict
 from langchain_core.messages import BaseMessage, HumanMessage, SystemMessage
 from langgraph.config import get_stream_writer
 from langgraph.graph import END, START, StateGraph
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from mongle import events
 from mongle.agent_loop import run_agent
@@ -26,10 +26,12 @@ class MongleState(TypedDict):
     messages: list[BaseMessage]   # 요청마다 브라우저 이력으로 새로 만든다
     prev_route: str | None        # 직전 분류
     route: str                    # supervisor 분류 결과
+    sketch_now: bool              # 지금 스케치를 그려야 하는가 (expression일 때만 의미)
 
 
 class Route(BaseModel):
     route: RouteName
+    sketch_now: bool = Field(description="스케치(또는 스케치 수정) 요청이고, 그릴 장면이 정해졌거나 학생이 결정을 맡겼을 때만 true")
     reason: str   # 개발 확인용, 화면 표시 안 함
 
 
@@ -56,31 +58,33 @@ def _supervisor_input(messages: list[BaseMessage], prev_route: str | None) -> Hu
     return HumanMessage(parts)
 
 
-def classify(messages: list[BaseMessage], prev_route: str | None) -> str:
-    """구조화 출력 1회로 분류한다. 실패하면 prev_route, 그것도 없으면 chat (대화는 끊기지 않음)."""
+def classify(messages: list[BaseMessage], prev_route: str | None) -> Route:
+    """구조화 출력 1회로 분류한다. 실패하면 prev_route, 그것도 없으면 chat이고 sketch_now는 false."""
     try:
         result = get_chat_model().with_structured_output(Route).invoke(
             [SystemMessage(SUPERVISOR_PROMPT), _supervisor_input(messages, prev_route)]
         )
         if result is None:
             raise ValueError("분류 응답을 해석하지 못함")
-        logger.info("route=%s reason=%s", result.route, result.reason)
-        return result.route
+        logger.info("route=%s sketch_now=%s reason=%s", result.route, result.sketch_now, result.reason)
+        return result
     except Exception:
         logger.exception("supervisor 분류 실패, 대체 분류 사용")
-        return prev_route or "chat"
+        return Route(route=prev_route or "chat", sketch_now=False, reason="대체 분류")
 
 
 def supervisor(state: MongleState) -> dict:
-    route = classify(state["messages"], state.get("prev_route"))
-    get_stream_writer()(events.route(route))
-    return {"route": route}
+    result = classify(state["messages"], state.get("prev_route"))
+    get_stream_writer()(events.route(result.route))
+    return {"route": result.route, "sketch_now": result.sketch_now and result.route == "expression"}
 
 
 # ---------- 에이전트 노드 ----------
 def _agent(guide: str = "", tools: tuple = (), inject: dict | None = None):
     def node(state: MongleState) -> dict:
-        artifacts = run_agent(build_system(guide), state["messages"], tools, inject)
+        # 지금 그려야 하는 스케치 요청이면 첫 라운드에 draw_sketch를 강제한다 (design §6.3, §7)
+        force = draw_sketch.name if state.get("sketch_now") and draw_sketch in tools else None
+        artifacts = run_agent(build_system(guide), state["messages"], tools, inject, force)
         write = get_stream_writer()
         # 이벤트 순서: text… → sketch → sources (design §5.2)
         for name, art in artifacts:
