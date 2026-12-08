@@ -2,8 +2,8 @@
 from langchain_core.messages import HumanMessage, ToolMessage
 
 from mongle import agent_loop, config, graph
-from mongle.prompts.agents import APPRECIATION_GUIDE, CHAT_GUIDE
-from mongle.tools import web
+from mongle.prompts.agents import APPRECIATION_GUIDE, CHAT_GUIDE, EXPRESSION_GUIDE, TERM_GUIDE
+from mongle.tools import curriculum, web
 from tests.fakes import FakeLLM
 
 
@@ -38,6 +38,37 @@ def test_appreciation_calls_web_search_and_sends_sources(monkeypatch):
     assert APPRECIATION_GUIDE in llm.seen["agent"][0].content
     assert llm.bound[0] == (["web_search"], None)
     assert isinstance(llm.seen["agent"][-1], ToolMessage)  # 도구 결과가 다음 라운드에 들어감
+
+
+def test_expression_injects_area(monkeypatch):
+    seen = {}
+
+    def fake_rank(vec, index, area=None, k=3):
+        seen["area"] = area
+        return [{"code": "6미02-01", "section": "성취기준", "area": "표현", "text": "[6미02-01] 아이디어를 발전시킨다."}]
+
+    monkeypatch.setattr(curriculum, "rank", fake_rank)
+    monkeypatch.setattr(curriculum, "load_index", lambda: [])
+    monkeypatch.setattr(curriculum, "get_embeddings", lambda: type("E", (), {"embed_query": lambda s, q: [1.0]})())
+    llm = FakeLLM(route="expression", rounds=[{"name": "search_curriculum", "args": {"query": "발상"}},
+                                              "어떤 주제로 그려 보고 싶나요?"])
+    events = run(monkeypatch, llm)
+    assert seen["area"] == "표현"   # 모델이 아니라 노드가 영역을 채운다
+    assert EXPRESSION_GUIDE in llm.seen["agent"][0].content
+    assert "6미" not in llm.seen["agent"][-1].content  # 모델에 넘긴 도구 결과에 코드 없음
+    assert not any(e["type"] == "sources" for e in events)
+
+
+def test_term_searches_all_areas(monkeypatch):
+    seen = {}
+    monkeypatch.setattr(curriculum, "rank", lambda v, i, area=None, k=3: seen.setdefault("area", area) or [])
+    monkeypatch.setattr(curriculum, "load_index", lambda: [])
+    monkeypatch.setattr(curriculum, "get_embeddings", lambda: type("E", (), {"embed_query": lambda s, q: [1.0]})())
+    llm = FakeLLM(route="term", rounds=[{"name": "search_curriculum", "args": {"query": "조형 요소 명암"}},
+                                        "명암은 밝고 어두운 정도예요."])
+    run(monkeypatch, llm)
+    assert "area" in seen and seen["area"] is None
+    assert TERM_GUIDE in llm.seen["agent"][0].content
 
 
 def test_tool_rounds_are_capped(monkeypatch):

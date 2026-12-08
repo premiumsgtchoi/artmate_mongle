@@ -111,10 +111,10 @@ tasks.md의 T○ 진행해줘.
 ---
 
 ### T5. 교육과정 검색과 용어·표현 에이전트 · FR-10~11, FR-14, design §8.1
-- [ ] `scripts/build_embeddings.py`: 초등 표현·감상 청크 13개 → `data/embeddings.json` (임베딩 요청 횟수 보고)
-- [ ] `mongle/tools/curriculum.py`: 코사인 상위 3개, 코드 제거, 표현 노드는 `area="표현"` 주입
-- [ ] 용어 지침, 표현 지침(발상·피드백. 스케치는 T6)
-- [ ] `tests/`: 코사인 검색 순위(가짜 임베딩), 영역 필터, 코드 제거
+- [x] `scripts/build_embeddings.py`: 초등 표현·감상 청크 13개 → `data/embeddings.json` (임베딩 요청 1회, 3072차원)
+- [x] `mongle/tools/curriculum.py`: 코사인 상위 3개, 코드 제거, 표현 노드는 `area="표현"` 주입
+- [x] 용어 지침, 표현 지침(발상·피드백. 스케치는 T6)
+- [x] `tests/`: 코사인 검색 순위(가짜 임베딩), 영역 필터, 코드 제거
 
 **확인 포인트**
 - [ ] "명암이 뭐예요?"에 쉬운 설명·생활 속 예·확인 질문 1개로 답하고, 성취기준 코드가 보이지 않는다(S6).

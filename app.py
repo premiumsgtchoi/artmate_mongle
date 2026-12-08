@@ -10,6 +10,8 @@ from mongle import config, events
 from mongle.graph import graph
 from mongle.history import ChatRequest, to_messages
 
+logging.basicConfig(level=logging.WARNING)
+logging.getLogger("mongle").setLevel(logging.INFO)  # 분류 이유·교육과정 검색 코드는 서버 로그에만 (design §8.1)
 logger = logging.getLogger(__name__)
 app = FastAPI()
 

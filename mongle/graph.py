@@ -11,8 +11,9 @@ from mongle import events
 from mongle.agent_loop import run_agent
 from mongle.history import Route as RouteName, has_image
 from mongle.llm import get_chat_model
-from mongle.prompts.agents import APPRECIATION_GUIDE, CHAT_GUIDE, build_system
+from mongle.prompts.agents import APPRECIATION_GUIDE, CHAT_GUIDE, EXPRESSION_GUIDE, TERM_GUIDE, build_system
 from mongle.prompts.supervisor import SUPERVISOR_PROMPT
+from mongle.tools.curriculum import search_curriculum
 from mongle.tools.web import merge_sources, web_search
 
 logger = logging.getLogger(__name__)
@@ -86,11 +87,12 @@ def _agent(guide: str = "", tools: tuple = (), inject: dict | None = None):
     return node
 
 
-# 표현·용어 지침과 search_curriculum은 T5, 스케치는 T6, 퀴즈 노드는 T7에서 채운다.
+# 스케치 도구는 T6, 퀴즈 노드는 T7에서 채운다.
 NODES = {
     "appreciation": _agent(APPRECIATION_GUIDE, (web_search,)),
-    "expression": _agent(),
-    "term": _agent(),
+    # 표현 노드는 교육과정 검색 영역을 "표현"으로 고정해 주입한다 (design §6.4)
+    "expression": _agent(EXPRESSION_GUIDE, (search_curriculum,), {search_curriculum.name: {"area": "표현"}}),
+    "term": _agent(TERM_GUIDE, (search_curriculum,)),
     "chat": _agent(CHAT_GUIDE),
     "quiz": _agent(),
 }

@@ -17,6 +17,7 @@ def get_chat_model(**kwargs) -> ChatGoogleGenerativeAI:
     )
 
 
+@lru_cache
 def get_embeddings() -> GoogleGenerativeAIEmbeddings:
     return GoogleGenerativeAIEmbeddings(
         model=config.EMBEDDING_MODEL, google_api_key=config.GOOGLE_API_KEY

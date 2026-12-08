@@ -27,6 +27,12 @@ Gemini 호출 테스트(채팅 1회 + 임베딩 1회, 무료 사용량을 쓰므
 python -m mongle.llm
 ```
 
+교육과정 임베딩(`data/embeddings.json`, 커밋되어 있음)을 다시 만들 때만(임베딩 요청 1회):
+
+```powershell
+python -m scripts.build_embeddings
+```
+
 ## 테스트
 
 ```powershell
